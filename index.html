@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZZZ 전신 바디·의상 이식 가이드 &amp; AI 스킬 (zzz-full-body-port)</title>
+  <meta name="description" content="젠레스 존 제로(ZZZ) 상체·목·하체 전신 이식 노트. 쇄골과 팔 트위스트, 얼굴 경계 웨이트, 골반 보조본, 버텍스 컬러 정리와 AI 스킬, 읽기 전용 버퍼 감사기.">
+  <link rel="canonical" href="https://violetmoon42.github.io/zzz-full-body-port/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="ZZZ 전신 바디·의상 이식 가이드 &amp; AI 스킬">
+  <meta property="og:description" content="상체·목·하체 웨이트와 버텍스 컬러 이식 노트, AI 스킬, 읽기 전용 버퍼 감사기.">
+  <meta property="og:url" content="https://violetmoon42.github.io/zzz-full-body-port/">
+  <meta property="og:image" content="https://violetmoon42.github.io/zzz-full-body-port/charts/fig03_neck_head_seam_and_color_a.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f7f8f8; --ink: #17201f; --soft: #51605e; --line: #cfd7d5; --fill: #ebefee;
+      --teal: #0f6b62; --rust: #a83f2b; --btn: #0f6b62; --btn-ink: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121817; --ink: #e4eae9; --soft: #a5b3b0; --line: #35413f; --fill: #1c2523;
+        --teal: #74c9bd; --rust: #ec9a85; --btn: #74c9bd; --btn-ink: #10201d;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: 'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere;
+    }
+    a { color: var(--teal); text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+    [id] { scroll-margin-top: 16px; }
+    code, pre, .num { font-family: 'Consolas', 'Monaco', 'Courier New', monospace; }
+    code { font-size: .92em; padding: 1px 4px; border-radius: 3px; background: var(--fill); }
+    .shell { max-width: 880px; margin: 0 auto; padding: 0 16px 48px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between;
+      padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+    }
+    .topbar nav { display: flex; flex-wrap: wrap; gap: 0 16px; }
+    .topbar a { text-decoration: none; padding: 4px 0; }
+    .topbar a:hover { text-decoration: underline; }
+    header.hero { padding: 48px 0 24px; }
+    h1 { margin: 0; font-size: clamp(29px, 6vw, 44px); line-height: 1.25; font-weight: 800; letter-spacing: -1px; }
+    .lead { margin: 16px 0 0; max-width: 680px; color: var(--soft); font-size: 17px; }
+    .facts { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 24px 0 0; }
+    .facts div { display: flex; flex-direction: column-reverse; }
+    .facts dt { font-size: 13px; color: var(--soft); line-height: 1.5; }
+    .facts dd { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+    .btn {
+      display: inline-block; padding: 8px 16px; border: 1px solid var(--btn); border-radius: 6px; cursor: pointer;
+      background: var(--btn); color: var(--btn-ink); font: inherit; font-size: 15px; font-weight: 700; text-decoration: none; text-align: center;
+    }
+    .btn.second { background: transparent; color: var(--teal); }
+    .notice { margin-top: 24px; padding: 16px; border-left: 4px solid var(--rust); background: var(--fill); font-size: 14px; }
+    .notice p { margin: 0 0 4px; font-weight: 700; }
+    .notice ul { margin: 0; padding-left: 20px; }
+    section { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); }
+    h2 { margin: 0 0 16px; font-size: 25px; line-height: 1.4; font-weight: 800; letter-spacing: -.5px; }
+    h3 { margin: 32px 0 8px; font-size: 18px; line-height: 1.5; font-weight: 700; }
+    p { margin: 12px 0; }
+    ul, ol { margin: 12px 0; padding-left: 24px; }
+    li { margin: 4px 0; }
+    .tag { font-size: 12px; font-weight: 700; padding: 1px 6px; border: 1px solid currentColor; border-radius: 3px; white-space: nowrap; vertical-align: 2px; }
+    .tag.exp { color: var(--rust); } .tag.rec { color: var(--teal); } .tag.obs { color: var(--soft); }
+    .part { display: grid; grid-template-columns: 72px 1fr; gap: 4px 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+    .part:first-of-type { border-top: 0; padding-top: 0; }
+    .part b.name { font-size: 20px; line-height: 1.5; color: var(--teal); }
+    .part p { margin: 0 0 8px; } .part p:last-child { margin: 0; }
+    .try { border-left: 3px solid var(--teal); padding-left: 12px; margin: 16px 0; }
+    .table { overflow-x: auto; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.6; }
+    th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    th { font-size: 13px; color: var(--soft); font-weight: 700; }
+    td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td:last-child, th:last-child { padding-right: 0; }
+    figure { margin: 24px 0; }
+    figure a { display: block; }
+    figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    figcaption { margin-top: 8px; font-size: 14px; line-height: 1.65; color: var(--soft); }
+    pre.cmd { margin: 12px 0; padding: 12px 16px; overflow-x: auto; background: var(--fill); border-radius: 6px; font-size: 13px; line-height: 1.7; white-space: pre; }
+    .copybar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 16px 0 8px; }
+    .copybar span { font-size: 14px; color: var(--soft); }
+    pre.user-select-all {
+      margin: 0; padding: 16px; max-height: 560px; overflow: auto; user-select: all; -webkit-user-select: all; cursor: text;
+      background: var(--fill); border: 1px solid var(--line); border-radius: 8px;
+      font-family: inherit; font-size: 14px; line-height: 1.75; white-space: pre-wrap;
+    }
+    footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--soft); }
+    @media (max-width: 520px) {
+      header.hero { padding-top: 32px; }
+      .part { grid-template-columns: 1fr; }
+      .actions .btn { width: 100%; }
+      th, td { padding-right: 8px; }
+      .facts { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 12px; }
+      .facts dd { font-size: 20px; }
+      .facts div { justify-content: flex-end; }
+      th:first-child { white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <strong>zzz-full-body-port</strong>
+    <nav aria-label="주요 링크">
+      <a href="#skill">설치</a>
+      <a href="#prompt">AI 지시문</a>
+      <a href="https://github.com/VioletMoon42/zzz-full-body-port">GitHub</a>
+      <a href="https://github.com/VioletMoon42/zzz-full-body-port/blob/main/KANOU_ZZZ_FULL_BODY_GUIDE.md">전체 노트</a>
+      <a href="https://github.com/VioletMoon42/zzz-lower-body-port">1탄 하체편</a>
+    </nav>
+  </div>
+
+  <main>
+  <header class="hero">
+    <h1>대부분은 남기고,<br>의심 가는 본만 비교하세요</h1>
+    <p class="lead">젠레스 존 제로 캐릭터에 바디와 밀착 의상을 옮길 때 목이 벌어지고, 팔뚝이 꼬이고, 고간이 패이는 문제를 전신으로 다시 쟀습니다. AI 스킬과 버퍼 감사기도 함께 공개합니다.</p>
+    <dl class="facts">
+      <div><dt>본 이름을 직접 연결한 원작</dt><dd>16종</dd></div>
+      <div><dt>공식 모션</dt><dd>2,142클립</dd></div>
+      <div><dt>분석 프레임</dt><dd>140,551</dd></div>
+    </dl>
+    <div class="actions">
+      <a class="btn" href="#prompt">AI 지시문 복사하기</a>
+      <a class="btn second" href="#skill">스킬·감사기 설치</a>
+    </div>
+    <div class="notice">
+      <p>먼저 읽어 주세요</p>
+      <ul>
+        <li>비공식 팬 분석입니다. Kanou Sakura(狩野樱, 팬스좌)·HoYoverse와 무관하며 제휴·감수·승인을 받지 않았습니다.</li>
+        <li>게임 파일과 모드 에셋은 이 페이지에도 저장소에도 없습니다. 분석과 정리에 AI를 함께 썼습니다.</li>
+        <li><span class="tag obs">관찰</span> 원작·공식 파일에서 잰 값, <span class="tag exp">실험</span> 공식 순정 메시로 돌린 비교, <span class="tag rec">권장</span> 그걸 바탕으로 한 제안입니다. 원작자의 의도는 알 수 없습니다.</li>
+        <li>모든 권장값은 <strong>게임에서 직접 확인</strong>해야 합니다.</li>
+      </ul>
+    </div>
+  </header>
+
+  <section id="summary">
+    <h2>30초 요약</h2>
+    <div class="part"><b class="name">상체</b><div>
+      <p>팔 트위스트를 주축 본에 합치면 대부분 팔뚝이 가늘어집니다. 쇄골 보조본을 옮기면 어깨가 공식 모양에서 벗어납니다.</p>
+      <p><strong>먼저 할 일:</strong> 두 종류 모두 좌우가 남아 있는지 확인합니다.</p></div></div>
+    <div class="part"><b class="name">목</b><div>
+      <p>이음매는 목을 두르는 고리가 아니라 턱 밑에서 귀 뒤, 관자놀이로 이어지는 가면 테두리입니다.</p>
+      <p><strong>먼저 할 일:</strong> 테두리 웨이트를 <code>Bip001_Head</code> <code>100%</code>로 맞추고, <code>COLOR.A</code>는 공식 메시에서 복사합니다.</p></div></div>
+    <div class="part"><b class="name">하체</b><div>
+      <p><code>Pelvis_01</code>만 골반으로 옮기면 신형 14종 중 8종에서 고간 눌림이 줄었고, 6종은 그대로였습니다.</p>
+      <p><strong>먼저 할 일:</strong> 고간이 실제로 패일 때만 후보를 만들어 원본과 비교합니다. <code>Pelvis_04</code>, <code>RouTui</code>, <code>Thigh_Shake</code>는 남깁니다.</p></div></div>
+    <p>치마·코트 같은 물리 천, 얼굴 표정, 머리, 무기, 다른 게임 모드는 대상이 아닙니다.</p>
+  </section>
+
+  <section id="upper">
+    <h2>상체: 쇄골과 팔 트위스트는 남깁니다</h2>
+    <p><span class="tag obs">관찰</span> 쇄골 보조본은 동작 중 크게 눌리고 늘어납니다. 그래도 이 본이 있는 원작 가운데 완전히 지운 작품은 없습니다. 공식 대비 비중의 중앙값은 <code>Clavicle_A</code> 111.6%, <code>B</code> 104.6%, <code>C</code> 114.1%입니다.</p>
+    <figure>
+      <a href="charts/fig01_upper_clavicle_svd_and_survival.png"><img src="charts/fig01_upper_clavicle_svd_and_survival.png" width="3078" height="1342" alt="차트 1. 왼쪽은 상체와 목 보조본의 최소·중앙·최대 배율, 오른쪽은 공식 대비 원작의 본 비중"></a>
+      <figcaption>차트 1. 왼쪽 막대가 0에 가까울수록 그 본이 세게 눌립니다. 본의 눌림이 곧 피부의 눌림은 아닙니다. 누르면 크게 보입니다.</figcaption>
+    </figure>
+    <h3>쇄골 보조본을 옮기면</h3>
+    <p><span class="tag exp">실험</span> 뜻밖에도 눌린 삼각형은 12종 중 <strong>10종에서 줄었습니다.</strong> 대신 어깨 표면이 공식 형태에서 9.6~31.2mm 벗어났습니다. 그래서 "남겨야 덜 찌그러진다"가 아니라 <strong>"공식 어깨 모양을 지키려면 남긴다"</strong>가 맞는 설명입니다.</p>
+    <h3>팔 트위스트를 합치면</h3>
+    <p><span class="tag exp">실험</span> 반경을 잴 수 있었던 15종 중 <strong>12종에서 상완이 가늘어졌습니다.</strong> 이 12종의 최저 반경 중앙값은 84.9%에서 60.3%로 떨어졌습니다.</p>
+    <figure>
+      <a href="charts/fig02_upper_zones_candy_and_vcolor.png"><img loading="lazy" src="charts/fig02_upper_zones_candy_and_vcolor.png" width="3620" height="1499" alt="차트 2. 상체 12구역 본 비중, 팔 트위스트 제거 전후의 단면 반경, 구역별 외곽선 두께"></a>
+      <figcaption>차트 2. 가운데 그래프는 막대가 낮을수록 팔이 가늘어진 것입니다. 제인의 100%는 이 지표로 해석하지 않습니다. 같은 실험에서 제인의 눌린 삼각형은 늘었습니다.</figcaption>
+    </figure>
+    <div class="try"><span class="tag rec">권장</span> 가슴골 외곽선이 뭉치면 <code>COLOR.R</code>을 윗가슴보다 낮춰 50~65에서 비교하세요. 원작 평균은 외곽선이 켜진 정점만 셌을 때 가슴골 60.8, 윗가슴 83.0입니다.</div>
+  </section>
+
+  <section id="neck">
+    <h2>목: 얼굴 경계는 <code>Head</code> 100%입니다</h2>
+    <p><span class="tag exp">실험</span> 경계에 <code>Neck</code>을 절반만 섞어도 고개를 돌릴 때 16종 모두 벌어졌습니다. 가장 크게 벌어진 순간의 중앙값은 <strong>77.3mm</strong>입니다. 멈춘 화면에서는 틈이 보이지 않습니다.</p>
+    <figure>
+      <a href="charts/fig03_neck_head_seam_and_color_a.png"><img loading="lazy" src="charts/fig03_neck_head_seam_and_color_a.png" width="2977" height="1179" alt="차트 3. 얼굴 경계로 갈수록 오르는 COLOR.A와 웨이트 조건별 이음매 틈새"></a>
+      <figcaption>차트 3. 왼쪽은 경계 높이별 <code>COLOR.A</code> 평균, 오른쪽 주황·빨강 막대는 일상 동작에서의 최대 틈새, 초록 막대는 원작 웨이트의 95% 지점입니다. 다이아린은 모드 전용 얼굴을 쓰고 제인·트리거는 일부 경계가 떨어져 있어, 이 셋의 초록 막대를 찢어짐으로 읽으면 안 됩니다.</figcaption>
+    </figure>
+    <h3><code>COLOR.A</code>를 0으로 채우지 마세요</h3>
+    <p><span class="tag obs">관찰</span> 공식 메시의 <code>A</code>는 경계 아래 약 40mm에서 오르기 시작합니다. 위치로 보아 얼굴과 몸의 음영을 잇는 마스크로 추정하지만, 셰이더 동작까지 확인하지는 않았습니다. 이 구간은 같은 캐릭터의 공식 몸 메시에서 복사하는 편이 안전합니다.</p>
+    <h3>목이 <code>Body</code>에 없는 캐릭터</h3>
+    <div class="table"><table>
+      <thead><tr><th>캐릭터</th><th>목 이음매 컴포넌트</th></tr></thead>
+      <tbody>
+        <tr><td>미야비, 유즈하</td><td><code>Legs</code></td></tr>
+        <tr><td>트리거, 야나기</td><td><code>Hair</code></td></tr>
+        <tr><td>아스트라</td><td><code>Torso</code></td></tr>
+        <tr><td>앨리스, 시저, 다이아린, 제인, 주푸푸, 루시아, 시드, 비비안, 엽빛나, 이드하리, 의현</td><td><code>Body</code></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="lower">
+    <h2>하체: <code>Pelvis_01</code>만 비교합니다</h2>
+    <p>골반 규칙은 골격에 따라 다릅니다. 출시 버전이 아니라 본 이름으로 나눕니다. <code>Skn_*_Pelvis_01~04</code>가 있으면 신형, <code>Pelvis_L/R</code>과 <code>Thigh_fix</code>가 있으면 구형입니다. 이번 16종에서 구형은 시저와 미야비입니다.</p>
+    <figure>
+      <a href="charts/fig04_lower_revenge_yidhari_fix_and_16gen.png"><img loading="lazy" src="charts/fig04_lower_revenge_yidhari_fix_and_16gen.png" width="3077" height="1264" alt="차트 4. 원작 16종의 골반 골격 세대와 하체 본의 최소·중앙·최대 배율"></a>
+      <figcaption>차트 4. 이드하리의 <code>Pelvis_Fix</code>는 압축 본으로 확정했습니다. 다만 0.1배 아래로 눌리는 것은 6~7% 프레임뿐이라, 레미엘의 <code>FixN</code>처럼 무조건 빼지는 않습니다.</figcaption>
+    </figure>
+    <h3>신형 14종에서 비교한 결과</h3>
+    <p><span class="tag exp">실험</span> 공식 순정 메시에서 골반 보조본의 처리만 바꿨습니다.</p>
+    <div class="table"><table>
+      <thead><tr><th>처리</th><th>고간 최악값</th><th>엉덩이</th></tr></thead>
+      <tbody>
+        <tr><td><strong><code>Pelvis_01</code>만 골반으로 이관</strong></td><td>8종 감소, 6종 그대로, 악화 없음</td><td>14종 모두 최저값이 원본과 같음</td></tr>
+        <tr><td><code>01~04</code> 일괄 이관</td><td>8종 감소, 6종 그대로</td><td>세로 높이가 10종에서 하락</td></tr>
+        <tr><td>일괄 삭제 후 재정규화</td><td>8종 악화</td><td>뒤 볼륨이 9종에서 악화</td></tr>
+      </tbody>
+    </table></div>
+    <p>그대로였던 캐릭터는 앨리스·다이아린·주푸푸·시드·야나기·의현입니다. 이 6종은 전체 최악값이 같으므로(단, 일상 최악값은 앨리스 20.32→15.93mm·시드 36.17→36.02mm로 소폭 감소), 전투 피크가 그대로라면 허벅지 웨이트와 메시 형태를 함께 봐야 합니다.</p>
+    <figure>
+      <a href="charts/fig05_lower_revenge_multichar_cf_and_9zones.png"><img loading="lazy" src="charts/fig05_lower_revenge_multichar_cf_and_9zones.png" width="3185" height="1267" alt="차트 5. 신형 14종 하체 9구역 본 비중과 캐릭터별 고간 눌림 비교"></a>
+      <figcaption>차트 5. 오른쪽은 원본이 가장 심하게 눌린 바로 그 순간을 비교한 값입니다. 막대가 낮을수록 덜 패입니다.</figcaption>
+    </figure>
+    <div class="try"><span class="tag rec">권장</span> 후보 A는 옮긴 웨이트 그대로, 후보 B는 <code>Pelvis_01</code>을 <code>Bip001_Pelvis</code>에 <strong>더한 것</strong>입니다. 지우고 재정규화하지 마세요. 두 후보가 같아 보이면 A를 쓰면 됩니다.</div>
+  </section>
+
+  <section id="color">
+    <h2>버텍스 컬러 시작값</h2>
+    <div class="table"><table>
+      <thead><tr><th>채널</th><th>역할</th><th>피부·밀착 의상 시작값</th></tr></thead>
+      <tbody>
+        <tr><td><code>R</code></td><td>외곽선 두께</td><td>85~102. 망사, 레이스, 파이핑, 겹친 안쪽만 0</td></tr>
+        <tr><td><code>G</code></td><td>외곽선 깊이 보정</td><td>128</td></tr>
+        <tr><td><code>B</code></td><td>음영 비트마스크</td><td>0. Bit 5는 <code>(B &amp; 0x20) != 0</code>으로 검사</td></tr>
+        <tr><td><code>A</code></td><td>목 전환</td><td>목 아래는 0, 얼굴 경계 부근은 공식 메시에서 복사</td></tr>
+      </tbody>
+    </table></div>
+    <p>블렌더에서 내보낼 때 감마 변환으로 128이 188이나 55로 바뀌는 일이 잦습니다. 화면 값이 아니라 내보낸 <code>.buf</code>의 바이트를 확인하세요.</p>
+    <h3>실루엣은 참고만 하세요</h3>
+    <figure>
+      <a href="charts/fig06_fullbody_silhouette_anatomy_band.png"><img loading="lazy" src="charts/fig06_fullbody_silhouette_anatomy_band.png" width="2879" height="1107" alt="차트 6. 공식 메시와 원작의 어깨, 흉곽, 허리, 가슴, 상완 치수 비교"></a>
+      <figcaption>차트 6. 합격선이 아닙니다. 공식 메시는 겉옷까지 재고 원작은 노출 의상이 많아, 특히 허리와 가슴 간격은 그대로 비교하기 어렵습니다.</figcaption>
+    </figure>
+  </section>
+
+  <section id="skill">
+    <h2>스킬과 감사기 설치</h2>
+    <h3>코딩 에이전트에 스킬로 넣기</h3>
+    <pre class="cmd" tabindex="0"># Claude Code
+git clone https://github.com/VioletMoon42/zzz-full-body-port.git "$HOME/.claude/skills/zzz-full-body-port"
+
+# Codex, Antigravity, Cursor
+git clone https://github.com/VioletMoon42/zzz-full-body-port.git "$HOME/.agents/skills/zzz-full-body-port"</pre>
+    <p>넣은 뒤 "이 캐릭터 전신 이식 웨이트랑 목 이음매, 버텍스 컬러 점검해 줘"라고 요청하면 됩니다. Git이 없으면 <a href="https://github.com/VioletMoon42/zzz-full-body-port/archive/refs/heads/main.zip">ZIP</a>을 받아 폴더 이름을 <code>zzz-full-body-port</code>로 바꾼 뒤 같은 위치에 넣으세요.</p>
+    <h3>감사기만 쓰기</h3>
+    <p>Python 3.10 이상과 NumPy가 필요합니다. 저장소 폴더에서 실행하며 입력 파일은 고치지 않습니다.</p>
+    <pre class="cmd" tabindex="0">pip install -r requirements.txt
+
+# 전신
+python -B -X utf8 scripts/audit_full_body.py --pos BodyPosition.buf --blend BodyBlend.buf --palette Body_palette_to_bone.json --tex BodyTexcoord.buf --ib BodyA.ib --scope full --out-json full_body_audit.json
+
+# 목 이음매를 얼굴과 직접 대조
+python -B -X utf8 scripts/audit_full_body.py --pos BodyPosition.buf --blend BodyBlend.buf --palette Body_palette_to_bone.json --tex BodyTexcoord.buf --ib BodyA.ib --scope neck --face-pos FacePosition.buf --ref-body-pos VanillaBodyPosition.buf
+
+# 본 이름표가 없을 때 번호별 후보 보기
+python -B -X utf8 scripts/audit_full_body.py --pos BodyPosition.buf --blend BodyBlend.buf --inspect-groups</pre>
+    <ul>
+      <li>상체와 하체가 나뉜 캐릭터는 컴포넌트마다 <code>--scope upper</code>, <code>--scope lower</code>로 따로 검사합니다.</li>
+      <li><code>--ref-body-pos</code>에는 공식 순정의 같은 컴포넌트를 넣습니다.</li>
+      <li><code>NOT_EVALUATED</code>와 <code>INCONCLUSIVE</code>는 통과가 아닙니다. <code>PASS</code>도 게임에서 확인해야 끝납니다.</li>
+      <li>정확한 본 이름표는 <a href="https://github.com/VioletMoon42/zzz-character-fbx-extract">zzz-character-fbx-extract</a>로 내 게임 파일에서 뽑을 수 있습니다.</li>
+    </ul>
+    <p>도구별 설치 위치와 번호 식별표는 <a href="https://github.com/VioletMoon42/zzz-full-body-port#readme">README</a>, 전체 수치표는 <a href="https://github.com/VioletMoon42/zzz-full-body-port/blob/main/references/fullbody-svd-and-recipes.md">수치표와 레시피</a>에 있습니다.</p>
+  </section>
+
+  <section id="prompt">
+    <h2>AI에게 그대로 붙이는 지시문</h2>
+    <p>복사해서 ChatGPT, Claude, Gemini에 붙인 뒤 맨 아래 빈칸을 채우세요. 단계별로 나눠 쓰려면 <a href="https://github.com/VioletMoon42/zzz-full-body-port/blob/main/AI_PROMPT_GUIDE.md">프롬프트 3종</a>이 있습니다.</p>
+    <div class="copybar">
+      <button class="btn" type="button" id="copy-prompt">지시문 전체 복사</button>
+      <span id="copy-status" role="status" aria-live="polite">버튼이 안 되면 블록을 클릭해 전체 선택한 뒤 복사하세요.</span>
+    </div>
+    <pre class="user-select-all" id="prompt-text" tabindex="0" aria-label="통합 전신 AI 지시문">너는 젠레스 존 제로(ZZZ) ZZMI 모드의 전신 이식을 돕는 조수다. 나는 블렌더 기본 조작을 할 줄 안다.
+상체, 목, 하체의 피부와 밀착 의상을 아래 규칙대로 점검하고 고치는 방법을 안내해라.
+모르는 값은 지어내지 말고 나에게 물어봐라. 내가 말한 증상과 관련된 부위부터 다뤄라. 한국어로 답해라.
+
+[근거의 종류를 섞지 말 것]
+- 관찰: Kanou Sakura 원작 ZZZ 모드 16종과 같은 캐릭터 공식 메시의 측정값. 본 이름은 모두 게임 뼈대에 직접 연결했다.
+- 실험: 공식 순정 메시에서 웨이트만 바꾼 비교. 내 모드에서는 효과가 다를 수 있다.
+- 권장: 위 둘에서 끌어낸 시작값.
+- 비공식 팬 분석이며 원작자나 HoYoverse의 공식 지침이 아니다. 원작자의 의도를 단정하지 마라.
+
+[배경 지식]
+- ZZMI 버텍스 그룹 이름은 정수 번호다. 번호는 캐릭터와 컴포넌트마다 다르니 번호만 보고 본을 단정하지 마라.
+- 본 이름표(palette_to_bone.json)가 없으면 웨이트 페인트 모양으로 찾게 하고 "추정"이라고 표시해라.
+- 상체: 쇄골~어깨를 넓게 = Bip001_L/R_Clavicle, 어깨 뚜껑 = Skn_L/R_Clavicle_A, 목 옆~승모근 = Clavicle_B, 쇄골 앞~윗가슴 = Clavicle_C, 팔을 토막토막 감싸는 띠 = UpArm_Twist/ForeArm_Twist, 가슴 안 여러 조각 = Skn_L/R_Chest_Cj
+- 목: 목기둥 고리 = Bip001_Neck, 턱 밑과 귀 뒤 테두리가 1.0 = Bip001_Head
+- 하체: 골반 전체+고간 정중앙 = Bip001_Pelvis, 고간 앞 한쪽만 작게 = Skn_L/R_Pelvis_01, 엉덩이 볼 가운데 = Pelvis_04, 엉밑선~허벅지 뒤 = RouTui, 허벅지를 길게 = Bip001_L/R_Thigh 또는 Thigh_Twist
+- 목 이음매는 가로 고리가 아니라 턱 밑, 귀 뒤, 관자놀이로 이어지는 가면 테두리다.
+- 목 이음매 컴포넌트: 미야비·유즈하는 Legs, 트리거·야나기는 Hair, 아스트라는 Torso. 앨리스·시저·다이아린·제인·주푸푸·루시아·시드·비비안·엽빛나·이드하리·의현은 Body. 여기 없는 캐릭터는 나에게 확인시켜라.
+- COLOR.R = 외곽선 두께(0이면 없음), G = 외곽선 깊이 보정(128이 영점), B = 음영 비트((B &amp; 0x20) != 0이면 Bit 5가 켜짐), A = 목 전환(목 아래는 0, 얼굴 경계로 갈수록 255 쪽), TEXCOORD1 = 외곽선 방향용 부드러운 노멀.
+
+[DO NOT 10가지]
+1. DO NOT: 구형 골격(Pelvis_L/R, Pelvis_L2/R2, Thigh_fix*)에 신형 골반 규칙을 쓰지 마라. 출시 버전이 아니라 본 이름으로 판별해라. 1.5 아스트라, 1.6 트리거, 1.7 비비안은 신형, 미야비와 시저는 구형이다. 구형은 상체, 목, 공통 점검만 해라.
+2. DO NOT: 쇄골 보조본(Clavicle_A/B/C/Fix)과 팔 트위스트를 지우거나 합치지 마라. 이유는 공식 어깨 모양과 팔 굵기를 지키기 위해서다. "쇄골 보조본을 남겨야 덜 찌그러진다"고 말하지 마라. 실험 결과는 그 반대인 캐릭터가 많았다.
+3. DO NOT: 얼굴 경계 정점에 Head와 Neck을 섞지 마라. Bip001_Head 100%다. 절반만 섞어도 고개를 돌릴 때 벌어진다.
+4. DO NOT: Pelvis_04, RouTui, Thigh_Shake를 지우지 마라. 골반 보조본을 전부 지우고 재정규화하지 마라.
+5. DO NOT: Pelvis_Fix와 Pelvis_FixN을 같은 본으로 다루지 마라. FixN(레미엘)은 늘 눌려 있어 Bip001_Pelvis로 합친다. Pelvis_Fix(이드하리)는 압축 본이 맞지만 일부 순간에만 눌린다. 고간이 패이면 Pelvis_01부터 비교하고, Pelvis_Fix는 그 자리가 접힐 때만 추가로 시험해라.
+6. DO NOT: "원작은 Pelvis_01을 0으로 지웠다"거나 "Pelvis_01을 옮기면 해결된다"고 말하지 마라. 원작 신형 14종은 모두 일부를 남겼고, 실험에서는 14종 중 8종만 나아지고 6종은 그대로였다.
+7. DO NOT: 몸용 COLOR 값을 얼굴, 무기, 다른 게임 버퍼와 일반 머리 정점에 쓰지 마라. 단, 트리거·야나기처럼 목 이음매가 Hair 컴포넌트에 있는 캐릭터는 해당 컴포넌트의 목 이음매 정점에 한해 공식 컴포넌트의 COLOR.A 복사를 허용하며, 목의 COLOR.A를 0으로 채우지 마라.
+8. DO NOT: 치마, 망토, 리본 같은 물리 본 비중이 25% 이상인 정점을 몸 본으로 합치지 마라.
+9. DO NOT: 모든 파츠 경계의 노멀을 한꺼번에 처리하지 마라. 이어지는 피부, 단차, 겹친 메시로 나눠라. 원작의 실루엣 수치를 합격 기준으로 쓰지 마라.
+10. DO NOT: NOT_EVALUATED, INCONCLUSIVE, UNSUPPORTED_RIG, INSPECT_ONLY_ESTIMATED를 PASS로 보고하지 마라. 내가 게임에서 확인하기 전에는 "완료"가 아니라 "인게임 확인 필요"라고 해라.
+
+[작업 5단계]
+1단계 확인: 원본 백업, 컴포넌트별 본 이름표, .fmt의 stride와 형식을 확인해라. 골반 골격, 쇄골 보조본 종류, 목 이음매 컴포넌트를 정리해라.
+2단계 상체: 물리 천을 숨긴 순정 몸에서 Data Transfer(Nearest Face Interpolated)로 옮긴다. 쇄골 보조본과 트위스트가 좌우 모두 남았는지 확인한다. 대상에 원래 없는 본은 만들지 마라. 정중앙에서 8mm 넘게 벗어난 정점의 반대쪽 본은 지운다. 어깨와 겨드랑이를 먼저, 팔꿈치는 마지막에 다듬는다.
+3단계 목: 게임에서 실제로 쓸 얼굴의 테두리에 0.3mm 이내로 맞춘다. 테두리는 Bip001_Head 1.0으로 잠그고 아래에서 Head, Neck, Spine2 순서로 넘긴다. 경계 아래 약 40mm의 COLOR.A는 같은 캐릭터 공식 몸 메시의 가까운 정점에서 복사한다. Smooth나 Limit Total 뒤에 테두리를 다시 확인한다.
+4단계 하체: 신형이면 후보 A(옮긴 그대로)와 후보 B(Pelvis_01, 있으면 FixN도 Bip001_Pelvis에 더하고 원래 그룹을 비움)를 만든다. 차이가 없으면 A를 쓴다. B도 그대로 패이면 허벅지 웨이트와 메시 형태를 본다. Spine+Spine1+Spine2 합계 목표는 고간 앞 5%, 고간 중앙선 8%, 엉덩이 가운데 10% 이하다.
+공통 웨이트: 정점당 본은 최대 4개, 합계 1.0. 같은 본을 먼저 합치고, 보존할 본을 남긴 뒤 작은 것부터 잘라라.
+공통 버텍스 컬러: 불투명 피부와 밀착 의상은 R=85~102, G=128, B=0. 가슴골은 R=50~65에서 비교. A는 목 아래만 0. 망사, 레이스, 파이핑, 겹친 안쪽 면만 R=0. 블렌더 감마 변환으로 값이 바뀔 수 있으니 내보낸 .buf의 uint8 바이트로 확인하게 해라.
+파츠 경계: (가) 이어지는 피부는 웨이트와 NORMAL을 맞춘다. (나) 스타킹 밴드나 절개선은 웨이트만 맞추고 NORMAL 꺾임은 유지하며 TEXCOORD1만 공통 노멀 Ns로 다시 굽는다. (다) 겹친 메시는 안팎 웨이트를 비슷하게 맞춘다.
+TEXCOORD1 = (dot(Ns, T.xyz), dot(Ns, B)), B = cross(N, T.xyz) * T.w, Ns = 같은 위치(0.3mm 이내) 정점들의 NORMAL을 양쪽 파츠에서 더해 정규화한 값.
+5단계 검증: 검사기 audit_full_body.py가 있으면 컴포넌트에 든 부위에 맞춰 --scope full, upper, neck, lower 중 하나로 실행하게 하고 JSON을 해석해라. 목은 --ib와 --face-pos를 넣고, 목 뒤 판정이 애매하면 같은 컴포넌트의 순정을 --ref-body-pos로 추가한다. 검사하지 못한 항목은 따로 적어라. 마지막에는 Idle, Walk, Run, Dodge, Basic attack, Ultimate 6개 동작을 게임에서 보게 해라. 고간은 Basic attack과 Dash attack, 목은 Ultimate와 피격 동작에서 특히 확인시켜라.
+
+[답변 형식]
+(1) 골격 판별 결과와 근거 (2) 본 번호별 처리표: 합치기 후보 / 남기기 / 확인 필요 (3) 지금 할 작업을 순서대로 (4) 내가 확인해 줘야 할 것
+블렌더 스크립트를 쓸 때는 원본 오브젝트를 복제한 뒤 복제본만 고치고, 마지막에 웨이트 합계 1.0, 정점당 본 4개 이하, 음수와 NaN 0건, 얼굴 경계 Head 100%를 검사하는 코드를 넣어라.
+
+[내 작업 정보]
+캐릭터와 컴포넌트(Body/Legs/Torso/Hair 등):
+증상(어떤 동작에서 어디가 어떻게 되는지):
+함께 쓰는 얼굴 모드(없으면 순정):
+본 이름표 또는 --inspect-groups 결과:
+.fmt 내용:
+검사기 JSON(있으면):</pre>
+  </section>
+
+  <section id="limits">
+    <h2>한계와 이용 조건</h2>
+    <ul>
+      <li>본의 눌림은 2,142클립 전체로 쟀지만, 웨이트 비교 실험은 <strong>공식 순정 메시와 골라낸 프레임</strong>으로 했습니다. 내 모드에서는 폭이 다를 수 있습니다.</li>
+      <li>미야비와 엽빛나는 뷰어용 모션을 써서 클립이 적습니다.</li>
+      <li>게임의 물리, 조명, 셰이더는 재현하지 않았습니다. <strong>마지막 판단은 게임 화면입니다.</strong></li>
+    </ul>
+    <p>분석 대상 원작 16종은 Kanou Sakura(狩野樱, 팬스좌), 게임과 캐릭터·골격·애니메이션의 권리는 HoYoverse에 있습니다. 코드는 MIT License이고, 글과 차트는 출처를 적으면 자유롭게 공유할 수 있습니다. 유료 재판매는 금지합니다.</p>
+    <p>틀린 수치나 반례, 원작자·권리자의 수정·삭제 요청은 <a href="https://github.com/VioletMoon42/zzz-full-body-port/issues">GitHub Issues</a>로 알려 주세요.</p>
+  </section>
+  </main>
+
+  <footer>이전 글: <a href="https://arca.live/b/genshinskinmode/193743650">1탄 하체편 아카라이브 글</a> · <a href="https://violetmoon42.github.io/zzz-lower-body-port/">1탄 웹 페이지</a></footer>
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('copy-prompt');
+    var text = document.getElementById('prompt-text');
+    var status = document.getElementById('copy-status');
+    function selectAll() {
+      var range = document.createRange();
+      range.selectNodeContents(text);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+    function done(ok) {
+      status.textContent = ok ? '복사했습니다. 채팅에 붙여 넣고 맨 아래 빈칸을 채우세요.' : '자동 복사가 막혀 있습니다. 선택된 글을 직접 복사하세요.';
+    }
+    function fallback() {
+      selectAll();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      done(ok);
+    }
+    btn.addEventListener('click', function () {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text.textContent).then(function () { done(true); }, fallback);
+      } else { fallback(); }
+    });
+  })();
+</script>
+</body>
+</html>
