@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>ZZZ 전신 버퍼 3D 진단기 (zzz-full-body-port)</title>
+  <meta name="description" content="설치 없이 브라우저에서 ZZZ 모드의 Position·Blend·Texcoord 버퍼를 3D로 열어 웨이트와 버텍스 컬러 문제를 찾습니다. 파일은 내 컴퓨터 밖으로 나가지 않습니다.">
+  <link rel="canonical" href="https://violetmoon42.github.io/zzz-full-body-port/inspector.html">
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f7f8f8; --ink: #17201f; --soft: #51605e; --line: #cfd7d5; --fill: #ebefee; --stage: #dfe5e3;
+      --teal: #0f6b62; --rust: #a83f2b; --amber: #7d5600; --btn: #0f6b62; --btn-ink: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121817; --ink: #e4eae9; --soft: #a5b3b0; --line: #35413f; --fill: #1c2523; --stage: #1a2120;
+        --teal: #74c9bd; --rust: #ec9a85; --amber: #e3bd66; --btn: #74c9bd; --btn-ink: #10201d;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: 'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere;
+    }
+    a { color: var(--teal); text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+    code, pre, .num { font-family: 'Consolas', 'Monaco', 'Courier New', monospace; }
+    code { font-size: .92em; padding: 1px 4px; border-radius: 3px; background: var(--fill); }
+    .shell { max-width: 1480px; margin: 0 auto; padding: 0 24px 48px; }
+    .topbar { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .topbar nav { display: flex; flex-wrap: wrap; gap: 0 16px; }
+    .topbar a { text-decoration: none; padding: 4px 0; }
+    .topbar a:hover { text-decoration: underline; }
+    .topbar .home { color: var(--ink); font-weight: 700; }
+    header.intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 620px); gap: 16px 32px; align-items: end; padding: 24px 0 16px; }
+    h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); line-height: 1.25; font-weight: 800; letter-spacing: -.8px; }
+    .intro p { margin: 8px 0 0; color: var(--soft); }
+    .notice { padding-left: 12px; border-left: 4px solid var(--rust); font-size: 13px; line-height: 1.6; }
+    .notice strong { display: block; font-size: 14px; }
+    .notice span { color: var(--soft); }
+    h2 { margin: 0; font-size: 20px; line-height: 1.4; font-weight: 800; letter-spacing: -.4px; }
+    h3 { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 700; }
+
+    button, select, input { font: inherit; color: inherit; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 16px; border: 1px solid var(--btn); border-radius: 6px; background: var(--btn); color: var(--btn-ink); font-size: 14px; font-weight: 700; line-height: 1.4; cursor: pointer; }
+    .btn.second { background: transparent; color: var(--teal); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .chip { min-height: 32px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); font-size: 13px; line-height: 1.4; cursor: pointer; white-space: nowrap; }
+    .chip:hover { border-color: var(--teal); }
+    .chip[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); color: var(--btn-ink); font-weight: 700; }
+    input[type="text"], input[type="number"], select { min-height: 32px; width: 100%; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); font-size: 13px; }
+
+    .work { display: grid; grid-template-columns: 248px minmax(0, 1fr) 344px; gap: 24px; align-items: start; padding-top: 16px; border-top: 1px solid var(--line); }
+    .files h2, .side h2 { font-size: 16px; }
+    .files .btn { width: 100%; margin-top: 8px; }
+    .slots { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
+    .slots li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .slots b { display: block; font-size: 13px; line-height: 1.5; }
+    .slots b i { font-style: normal; font-weight: 400; color: var(--rust); }
+    .slots small { display: block; color: var(--soft); font-size: 12px; line-height: 1.5; }
+    .slots li.on small { color: var(--teal); }
+    details.opts { margin-top: 12px; font-size: 13px; }
+    details.opts summary { cursor: pointer; padding: 4px 0; font-weight: 700; }
+    details.opts label { display: block; margin-top: 8px; color: var(--soft); }
+
+    .modes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+    .frame { position: relative; }
+    .stage { position: relative; height: clamp(420px, calc(100vh - 312px), 800px); border-radius: 12px; overflow: hidden; background: var(--stage); }
+    .stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    .stage canvas:active { cursor: grabbing; }
+    .stage canvas:focus-visible { outline-offset: -2px; }
+    .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+    .empty p { margin: 0; max-width: 440px; color: var(--soft); }
+    .empty strong { display: block; color: var(--ink); font-size: 20px; line-height: 1.4; }
+    .empty .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    body.drag .stage::after { content: '여기에 놓으세요'; position: absolute; inset: 8px; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--teal); border-radius: 8px; background: var(--bg); color: var(--teal); font-size: 20px; font-weight: 700; }
+    .legend { position: absolute; left: 12px; bottom: 12px; max-width: min(320px, calc(100% - 24px)); padding: 8px 12px; border-radius: 6px; background: var(--bg); font-size: 12px; line-height: 1.5; box-shadow: 0 1px 6px rgba(0, 0, 0, .12); }
+    .legend h3 { font-size: 13px; }
+    .legend ul { list-style: none; margin: 4px 0 0; padding: 0; }
+    .legend li { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+    .legend .sw { flex: none; width: 12px; height: 12px; border-radius: 2px; border: 1px solid rgba(110, 120, 118, .7); }
+    .legend .n { margin-left: auto; padding-left: 16px; font-variant-numeric: tabular-nums; }
+    .legend button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+    .legend button:hover { text-decoration: underline; }
+    .legend .none { color: var(--soft); }
+    .legend .ramp { height: 10px; margin-top: 8px; border-radius: 2px; }
+    .legend .ends { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+    .hud { position: absolute; right: 12px; top: 12px; font-size: 12px; color: var(--soft); text-align: right; pointer-events: none; }
+    .viewbar { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; margin-top: 8px; }
+    .viewbar > div { display: flex; flex-wrap: wrap; gap: 4px; }
+    .help { margin: 8px 0 0; font-size: 12px; color: var(--soft); }
+    .status { min-height: 24px; margin: 0 0 8px; font-size: 13px; color: var(--soft); }
+    .status.err { padding: 8px 12px; border-left: 4px solid var(--rust); background: var(--fill); color: var(--ink); }
+
+    .side { display: grid; gap: 24px; }
+    .vert { margin-top: 8px; }
+    .vert > p { margin: 0; color: var(--soft); font-size: 13px; }
+    .vid { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .vid b { font-size: 24px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .vid span { font-size: 13px; color: var(--soft); }
+    .xyz { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; }
+    .xyz div { font-size: 12px; color: var(--soft); }
+    .xyz b { display: block; color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+    .bones { list-style: none; margin: 0; padding: 0; }
+    .bones li { position: relative; padding: 4px 0 8px; font-size: 13px; }
+    .bones li > div { display: flex; justify-content: space-between; gap: 8px; }
+    .bones .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bar { height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--teal); }
+    .rgba { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; font-size: 12px; color: var(--soft); }
+    .rgba b { display: block; color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+    .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .tag { font-size: 12px; font-weight: 700; padding: 1px 6px; border: 1px solid currentColor; border-radius: 3px; color: var(--rust); }
+    .tag.ok { color: var(--teal); }
+    .finder { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
+    .tools { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 8px; margin: 8px 0; }
+    .groups { max-height: 360px; overflow: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overscroll-behavior: contain; }
+    .groups button { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; padding: 4px 8px 4px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font-size: 13px; line-height: 1.45; cursor: pointer; }
+    .groups button:last-child { border-bottom: 0; }
+    .groups button:hover { background: var(--fill); }
+    .groups button:focus-visible { outline-offset: -2px; }
+    .groups button[aria-pressed="true"] { background: var(--fill); box-shadow: inset 4px 0 0 var(--teal); font-weight: 700; }
+    .groups .gid { text-align: right; font-variant-numeric: tabular-nums; }
+    .groups small { display: block; font-weight: 400; font-size: 12px; color: var(--soft); }
+    .groups .cnt { font-size: 12px; color: var(--soft); font-weight: 400; font-variant-numeric: tabular-nums; }
+    .groups p { margin: 0; padding: 12px 0; font-size: 13px; color: var(--soft); }
+
+    section.result { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 8px 0 0; }
+    .verdict b { font-size: 28px; line-height: 1.3; letter-spacing: -.5px; }
+    .verdict span { color: var(--soft); }
+    .facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 16px 0 24px; }
+    .facts div { display: flex; flex-direction: column-reverse; }
+    .facts dt { font-size: 12px; color: var(--soft); }
+    .facts dd { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
+    .st { display: inline-block; min-width: 44px; padding: 0 4px; border: 1px solid currentColor; border-radius: 3px; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; white-space: nowrap; }
+    .PASS { color: var(--teal); } .WARN { color: var(--amber); } .FAIL, .INVALID_INPUT, .UNSUPPORTED_RIG { color: var(--rust); } .NOT_EVALUATED, .INCONCLUSIVE, .INSPECT_ONLY_ESTIMATED { color: var(--soft); }
+    .st.FAIL { background: var(--rust); border-color: var(--rust); color: var(--bg); }
+    .st.NOT_EVALUATED { border-style: dashed; }
+    .regions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+    .regions.common { grid-template-columns: minmax(0, 1fr); margin-bottom: 24px; }
+    .regions.common .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 32px; }
+    .rhead { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+    .checks { list-style: none; margin: 0; padding: 0; }
+    .checks li { border-bottom: 1px solid var(--line); }
+    .checks button { display: block; width: 100%; padding: 8px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+    .checks button:hover .t { text-decoration: underline; }
+    .checks .plain { padding: 8px 0; }
+    .checks .top { display: flex; align-items: center; gap: 8px; }
+    .checks .t { font-weight: 700; font-size: 14px; }
+    .checks .k { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .checks p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--soft); }
+    .low { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 32px; margin-top: 32px; align-items: start; }
+    .table { overflow-x: auto; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.6; }
+    th, td { padding: 4px 12px 4px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    th { color: var(--soft); font-weight: 700; }
+    td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td:last-child, th:last-child { padding-right: 0; }
+    .advice { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
+    .advice li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .advice b { display: block; }
+    .cmdhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 24px; }
+    pre.cmd { margin: 8px 0 0; padding: 12px 16px; overflow-x: auto; background: var(--fill); border-radius: 6px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+    .fine { margin: 8px 0 0; font-size: 13px; color: var(--soft); }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 24px; }
+    footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--soft); }
+
+    @media (max-width: 1240px) {
+      .work { grid-template-columns: minmax(0, 1fr) 320px; }
+      .files { grid-column: 1 / -1; }
+      .slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
+      .files .row { display: flex; gap: 8px; }
+      .files .row .btn { width: auto; }
+    }
+    @media (max-width: 860px) {
+      .shell { padding: 0 16px 32px; }
+      header.intro { grid-template-columns: minmax(0, 1fr); padding-top: 16px; }
+      .work { grid-template-columns: minmax(0, 1fr); }
+      .view { order: -1; min-width: 0; }
+      .stage { height: min(120vw, 68vh); min-height: 380px; }
+      .regions, .low { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+      .side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .slots, .side { grid-template-columns: minmax(0, 1fr); }
+      .modes { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 8px; padding: 2px 16px 8px; scrollbar-width: thin; }
+      .legend { position: static; max-width: none; margin-top: 8px; padding: 0; background: none; box-shadow: none; font-size: 13px; }
+      .legend button { min-height: 32px; }
+      .legend .opt { display: none; }
+      .chip { min-height: 40px; }
+      .files .row .btn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <a class="home" href="index.html">← zzz-full-body-port</a>
+    <nav aria-label="주요 링크">
+      <a href="index.html">가이드 홈</a>
+      <a href="https://github.com/VioletMoon42/zzz-full-body-port">GitHub 저장소</a>
+      <a href="https://github.com/VioletMoon42/zzz-full-body-port/blob/main/KANOU_ZZZ_FULL_BODY_GUIDE.md">전체 노트</a>
+    </nav>
+  </div>
+
+  <header class="intro">
+    <div>
+      <h1>전신 버퍼 3D 진단기</h1>
+      <p>모드 폴더의 버퍼를 끌어다 놓으면 웨이트와 버텍스 컬러 문제를 몸 위에 바로 표시합니다.</p>
+    </div>
+    <div class="notice">
+      <strong>100% 브라우저 로컬 처리 — 파일은 외부 서버로 단 1바이트도 전송되지 않습니다</strong>
+      <span>비공식 팬 분석 도구 (Kanou Sakura·HoYoverse 무관·무제휴·무승인) · 오프라인 진단이며 인게임 확인 필요</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="work">
+      <div class="files">
+        <h2>파일</h2>
+        <ul class="slots" id="slots"></ul>
+        <div class="row">
+          <button class="btn second" id="btnPick" type="button">파일 여러 개 선택</button>
+          <button class="btn second" id="btnClear" type="button" disabled>모두 비우기</button>
+        </div>
+        <input id="pickAll" type="file" multiple hidden aria-label="버퍼 파일 선택">
+        <input id="pickOne" type="file" hidden aria-label="버퍼 파일 한 개 선택">
+        <details class="opts">
+          <summary>읽기 옵션</summary>
+          <label>IB 형식
+            <select id="optIb"><option value="auto">자동 감지</option><option value="r32_uint">R32_UINT</option><option value="r16_uint">R16_UINT</option></select></label>
+          <label>Texcoord stride
+            <select id="optStride"><option value="">자동 감지</option><option value="16">16 B</option><option value="20">20 B</option><option value="24">24 B</option></select></label>
+          <label>first_index <input id="optFirst" type="number" min="0" step="1" placeholder="0"></label>
+          <label>index_count <input id="optCount" type="number" min="3" step="3" placeholder="끝까지"></label>
+          <label>base_vertex <input id="optBase" type="number" step="1" placeholder="0"></label>
+          <button class="btn second" id="btnApply" type="button">옵션 적용</button>
+          <p class="fine">ini의 <code>drawindexed = 개수, 시작, 기준</code>에서 개수가 index_count, 시작이 first_index, 기준이 base_vertex입니다.</p>
+        </details>
+      </div>
+
+      <div class="view">
+        <div class="modes" id="modes" role="group" aria-label="히트맵"></div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div class="frame">
+        <div class="stage" id="stage">
+          <canvas id="cv" tabindex="0" role="img" aria-label="3D 뷰포트. 화살표 키로 돌리고 더하기와 빼기로 확대합니다." hidden></canvas>
+          <div class="empty" id="empty">
+            <p><strong>버퍼 파일을 여기에 끌어다 놓으세요</strong>Position.buf와 Blend.buf가 기본입니다. Texcoord.buf, .ib, palette_to_bone.json을 함께 넣으면 모든 항목을 검사합니다.</p>
+            <div class="row">
+              <button class="btn" id="btnDemo" type="button">샘플 전신 바디 체험하기</button>
+              <button class="btn second" id="btnPick2" type="button">파일 선택</button>
+            </div>
+          </div>
+          <div class="hud" id="hud" hidden></div>
+        </div>
+        <div class="legend" id="legend" hidden></div>
+        </div>
+        <div class="viewbar" id="viewbar" hidden>
+          <div id="cams" role="group" aria-label="카메라"></div>
+          <div id="shows" role="group" aria-label="표시 방식"></div>
+        </div>
+        <p class="help" id="help" hidden>드래그로 회전, 휠로 확대, 우클릭 드래그나 Shift+드래그로 이동합니다. 정점을 클릭하면 값이 나옵니다.</p>
+      </div>
+
+      <div class="side">
+        <div>
+          <h2>정점 정보</h2>
+          <div class="vert" id="vert"><p>3D 화면에서 정점을 클릭하면 좌표, 웨이트, 컬러가 여기에 나옵니다.</p></div>
+          <form class="finder" id="finder" hidden>
+            <input id="findId" type="number" min="0" step="1" placeholder="정점 번호로 찾기" aria-label="정점 번호로 찾기">
+            <button class="chip" type="submit">찾기</button>
+          </form>
+        </div>
+        <div>
+          <h2 id="groupTitle">본·그룹 목록</h2>
+          <div class="tools">
+            <input id="gFilter" type="text" placeholder="이름이나 번호 검색" aria-label="본이나 그룹 검색">
+            <select id="gSort" aria-label="정렬"><option value="w">웨이트순</option><option value="id">번호순</option></select>
+          </div>
+          <div class="groups" id="groups"><p>파일을 열면 목록이 나옵니다. 항목을 누르면 웨이트 분포가 몸 위에 표시됩니다.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="result" id="result" hidden>
+      <h2>진단 결과</h2>
+      <p class="verdict" id="verdict"></p>
+      <dl class="facts" id="facts"></dl>
+      <div class="regions common" id="common"></div>
+      <div class="regions" id="regions"></div>
+      <div class="low">
+        <div>
+          <h3>COLOR.RGBA 집계</h3>
+          <div class="table" id="colorTable"></div>
+        </div>
+        <div>
+          <h3>발견한 문제와 다음 할 일</h3>
+          <ul class="advice" id="advice"></ul>
+        </div>
+      </div>
+      <div class="cmdhead"><h3>다시 검사하는 명령</h3><button class="chip" type="button" data-copy="cmdAudit">명령 복사</button></div>
+      <pre class="cmd" id="cmdAudit"></pre>
+      <div id="fixBox">
+        <div class="cmdhead"><h3>수정본을 새 폴더에 만드는 명령</h3><button class="chip" type="button" data-copy="cmdFix">명령 복사</button></div>
+        <pre class="cmd" id="cmdFix"></pre>
+        <p class="fine" id="fixNote"></p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnJson" type="button">JSON 리포트 내려받기</button>
+        <span class="fine" id="copyMsg" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>검사 규칙과 임계치는 <code>audit_full_body.py</code> v2.9.0을 옮긴 것입니다. 통과가 나와도 게임에서 직접 확인해야 합니다. 게임·모드 에셋은 이 페이지에 들어 있지 않으며, 샘플 바디는 수식으로 만든 도형입니다.</p>
+  </footer>
+</div>
+<script id="core">
+'use strict';
+/* 진단 엔진: audit_full_body.py v2.9.0 규칙을 브라우저로 옮긴 DOM 비의존 모듈 */
+var ZZZCore = (function () {
+  var RULESET = '2.9.0';
+  var PASS = 'PASS', WARN = 'WARN', FAIL = 'FAIL', NE = 'NOT_EVALUATED', INC = 'INCONCLUSIVE';
+  var FLIP = [-1, 1, 1], MAX_EDGE_M = 0.12;
+  var TH = {
+    raw_weight_sum_tol: 0.02, crotch_front_pelvis01_warn_pct: 10, butt_mid_pelvis04_fail_pct: 0.5, butt_mid_pelvis04_warn_pct: 10,
+    butt_fold_routui_shake_warn_pct: 5, spine_crotch_front_warn_pct: 5, spine_crotch_front_fail_pct: 15,
+    spine_crotch_midline_warn_pct: 10, spine_crotch_midline_fail_pct: 20, spine_butt_mid_fail_pct: 15, spine_butt_upper_warn_pct: 35,
+    lr_bleed_warn_pct: 1.5, lr_bleed_fail_pct: 5, four_bone_warn_pct: 45, upper_four_bone_warn_pct: 35,
+    upper_clavicle_aux_warn_pct: 0.2, upper_twist_warn_pct: 1, neck_rim_head_min_warn_pct: 90, neck_rim_head_min_fail_pct: 60,
+    neck_rim_color_a_gt0_warn_pct: 50, neck_rim_color_a_mean_warn: 128, face_seam_match_radius_mm: 2, face_seam_facing_radius_mm: 9,
+    face_seam_cov_warn_pct: 85, face_seam_cov_fail_pct: 70, face_seam_gap_warn_mm: 0.5, face_seam_gap_fail_mm: 1.5,
+    face_seam_facing_p95_fail_mm: 6.5, face_seam_rear_gap_fail_mm: 4.5, face_seam_rear_z_drop_fail_mm: 15, face_seam_mid_ear_gap_fail_mm: 8,
+    edge_l1_ref_length_mm: 12, edge_l1_gt06_warn_pct: 1, edge_l1_gt06_fail_pct: 3.5, upper_edge_l1_gt06_warn_pct: 2, upper_edge_l1_gt06_fail_pct: 5,
+    neck_edge_l1_gt06_warn_pct: 20, edge_l1_mean_warn: 0.22, color_b_gt0_warn_pct: 0.5, color_b_gt0_fail_pct: 5,
+    color_b_bit5_warn_pct: 0.5, color_b_bit5_fail_pct: 5, color_g_127_128_warn_pct: 80, color_g_ge250_warn_pct: 25,
+    color_a_eq0_warn_pct: 90, color_r_high_warn: 160
+  };
+  var ARM_SHOULDER = ['Bip001_Clavicle', 'Skn_Clavicle_A', 'Skn_Clavicle_B', 'Skn_Clavicle_C', 'Skn_Clavicle_Fix', 'Skn_Shoulder_Aux',
+    'Bip001_UpperArm', 'UpArm_Twist01', 'UpArm_Twist02', 'UpArm_Fix_Legacy', 'Skn_Elbow_Aux', 'Bip001_Forearm', 'ForeArm_Adv', 'ForeArm_Twist01', 'ForeArm_Twist02', 'ForeArm_Twist03Plus'];
+  var UPPER = ARM_SHOULDER.concat(['Bip001_Spine1', 'Bip001_Spine2', 'Bip001_Hand', 'Finger', 'Chest_Breast_Main', 'Chest_Breast_Physics']);
+  var LOWER = ['Bip001_Pelvis', 'Pelvis_01', 'Pelvis_02', 'Pelvis_03', 'Pelvis_04', 'Pelvis_Fix', 'Pelvis_FixN', 'Pelvis_LR_Legacy', 'Pelvis_LR2_Legacy', 'Thigh_Fix_Legacy',
+    'Bip001_Thigh', 'Thigh_Twist01', 'Thigh_Twist02', 'Thigh_RouTui', 'Thigh_Shake', 'Bip001_Calf_Knee'];
+  var SIG_MODERN = ['Pelvis_FixN', 'Pelvis_Fix', 'Pelvis_01', 'Pelvis_02', 'Pelvis_03', 'Pelvis_04', 'Thigh_RouTui', 'Thigh_Shake'];
+  var SIG_LEGACY = ['Pelvis_LR_Legacy', 'Pelvis_LR2_Legacy', 'Thigh_Fix_Legacy'];
+  var SIG_WWMI = ['WWMI_Leg_Aux', 'WWMI_Pelvis_M'];
+  var NONBODY = ['Cloth_Physics', 'Hair_Physics', 'Pet_Or_Weapon'];
+  var ZONES9 = ['CROTCH_FRONT', 'CROTCH_BOTTOM', 'CROTCH_MIDLINE', 'BUTT_UPPER', 'BUTT_MID', 'BUTT_FOLD', 'BUTT_CLEFT', 'TROCHANTER', 'UPPER_THIGH'];
+  var FLAG = { ZERO: 1, FIXN: 2, LR: 4, L1: 8, GAMMA: 16, NECK_A0: 32, P01: 64, BIT5: 128 };
+
+  /* ---------- 본 분류 (순서가 곧 우선순위) ---------- */
+  var RULES = [
+    [/^bip00[2-9](?:$|[\s_])/, 'Pet_Or_Weapon'],
+    [/bird_|weapon|wpn|sword|kama|gun|shield|bottle|coin|(?:^|[\s_])(?:pot|disc|cockpit)(?:[\s_\d]|$)/, 'Pet_Or_Weapon'],
+    [/^bip001[\s_]+[lr][\s_]+(?:finger|thumb|index|middle|ring|pinky)(?:[\s_\d]|$)/, 'Finger'],
+    [/skirt|dress|coat|cape|cloth|ribbon|tassel|belt|strap|tail|wing|butterfly|furisode|piao|cheongsam|corset|sleeve|collar|necklace|necktie|neckbt|chesttape|chest_tape|tape_|backorn|glasses|tentacle|cable|backpack|string|lace|frill|apron|scarf|hairpin|choker|earring|hipcovering|legring|footring|anklet|bracelet|pendant|brooch|jewel|(?:^|[\s_])(?:ear|ears|hat|ring|rings|bow|bag|bib|tie|orn)(?:[\s_\d]|$)/, 'Cloth_Physics'],
+    [/hair|bang|ahoge|braid|ponytail|twin/, 'Hair_Physics'],
+    [/^bip001[\s_]+neck$|^neck$/, 'Bip001_Neck'],
+    [/^bip001[\s_]+head$|^head$/, 'Bip001_Head'],
+    [/eye|brow|lip|mouth|jaw|cheek|nose|tongue|teeth|face|facial|eyelid|pupil/, 'Face_Facial'],
+    [/^bip001[\s_]+[lr][\s_]+clavicle$/, 'Bip001_Clavicle'],
+    [/(?:^|[\s_])clavicle_a(?:$|[\s_\d])/, 'Skn_Clavicle_A'],
+    [/(?:^|[\s_])clavicle_b(?:$|[\s_\d])/, 'Skn_Clavicle_B'],
+    [/(?:^|[\s_])clavicle_c(?:$|[\s_\d])/, 'Skn_Clavicle_C'],
+    [/(?:^|[\s_])clavicle_fix(?:$|[\s_\d])/, 'Skn_Clavicle_Fix'],
+    [/shoulder|armpit|deltoid|scapula/, 'Skn_Shoulder_Aux'],
+    [/chest_cj|breast_cj|twist_brest/, 'Chest_Breast_Physics'],
+    [/skn_[lr]_chest(?:001)?$|^chest_[lr]$|breast|boob|bust/, 'Chest_Breast_Main'],
+    [/^bip001[\s_]+spine$/, 'Bip001_Spine'],
+    [/^bip001[\s_]+spine1$/, 'Bip001_Spine1'],
+    [/^bip001[\s_]+spine2$/, 'Bip001_Spine2'],
+    [/^bip001[\s_]+spine\d+$/, 'Bip001_Spine_Other'],
+    [/^bip001[\s_]+[lr][\s_]+upperarm$/, 'Bip001_UpperArm'],
+    [/uparm_?twist0?1\b/, 'UpArm_Twist01'],
+    [/uparm_?twist0?[2-9]\b/, 'UpArm_Twist02'],
+    [/uparm_?fix(?:$|[\s_\d])/, 'UpArm_Fix_Legacy'],
+    [/elbow/, 'Skn_Elbow_Aux'],
+    [/^bip001[\s_]+[lr][\s_]+forearm$/, 'Bip001_Forearm'],
+    [/forearm[\s_]+adv|fore_?adv/, 'ForeArm_Adv'],
+    [/forearm_?twist0?1\b|foretwist$/, 'ForeArm_Twist01'],
+    [/forearm_?twist0?2\b/, 'ForeArm_Twist02'],
+    [/forearm_?twist0?[3-9]|forearm_?twist_new|forearm_?twist$/, 'ForeArm_Twist03Plus'],
+    [/^bip001[\s_]+[lr][\s_]+hand$|wrist/, 'Bip001_Hand'],
+    [/finger|(?:^|[\s_])(?:thumb|index|middle|ring|pinky)(?:[\s_\d]|$)/, 'Finger'],
+    [/(?:^|[\s_])pelvis_fixn(?:$|[\s_\d])|pelvis.*(?:^|[\s_])fixn(?:$|[\s_\d])/, 'Pelvis_FixN'],
+    [/(?:^|[\s_])pelvis_fix(?:$|[\s_](?!n(?:$|[\s_\d]))|\d+(?:$|[\s_]))/, 'Pelvis_Fix'],
+    [/(?:^|[\s_])pelvis_0?1(?:$|[\s_])/, 'Pelvis_01'],
+    [/(?:^|[\s_])pelvis_0?2(?:$|[\s_])/, 'Pelvis_02'],
+    [/(?:^|[\s_])pelvis_0?3(?:$|[\s_])/, 'Pelvis_03'],
+    [/(?:^|[\s_])pelvis_0?4(?:$|[\s_])/, 'Pelvis_04'],
+    [/(?:^|[\s_])pelvis_[lr]2(?:$|[\s_])/, 'Pelvis_LR2_Legacy'],
+    [/(?:^|[\s_])pelvis_[lr](?:$|[\s_])/, 'Pelvis_LR_Legacy'],
+    [/(?:^|[\s_])thigh_fix\d*(?:$|[\s_])/, 'Thigh_Fix_Legacy'],
+    [/bip001_leg_[lr]_[bfm]\b/, 'WWMI_Leg_Aux'],
+    [/^bone_pelvis_m$/, 'WWMI_Pelvis_M'],
+    [/^bip001[\s_]+pelvis$|^pelvis$/, 'Bip001_Pelvis'],
+    [/thigh_?twist0?2\b/, 'Thigh_Twist02'],
+    [/thigh_?twist0?1\b|thigh_?twis(?:t)?$/, 'Thigh_Twist01'],
+    [/routui/, 'Thigh_RouTui'],
+    [/thigh_shake|thigh_cj|thigh_meat/, 'Thigh_Shake'],
+    [/^bip001[\s_]+[lr][\s_]+thigh$/, 'Bip001_Thigh'],
+    [/^bip001[\s_]+[lr][\s_]+calf$|knee/, 'Bip001_Calf_Knee']
+  ];
+  function classifyBone(name) {
+    var s = String(name).trim().toLowerCase();
+    if (s) for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(s)) return RULES[i][1];
+    return 'Other';
+  }
+  function boneSide(name) {
+    var s = String(name).trim();
+    function has(c) {
+      return new RegExp('(?:^|[\\s_.-])' + c + '(?:[\\s_.-]|$)', 'i').test(s) || new RegExp('(?:^|[\\s_.-])' + c + '\\d+$', 'i').test(s) ||
+        new RegExp('bip00\\d[\\s_]*' + c + '(?=[\\s_]|thigh|calf|foot|toe|clavicle|upperarm|forearm|hand|leg)', 'i').test(s);
+    }
+    var l = has('l'), r = has('r');
+    return l && !r ? 'L' : (r && !l ? 'R' : 'C');
+  }
+  function detectRig(palette) {
+    var cats = new Set();
+    palette.forEach(function (v) { cats.add(classifyBone(v)); });
+    var pick = function (a) { return a.filter(function (c) { return cats.has(c); }).sort(); };
+    var m = pick(SIG_MODERN), l = pick(SIG_LEGACY), w = pick(SIG_WWMI), u = pick(UPPER.concat(['Bip001_Neck']));
+    var gen = 'unknown';
+    if (((m.length || l.length) && w.length) || (m.length && l.length)) gen = 'mixed_unsupported';
+    else if (m.length) gen = 'skn_pelvis_modern';
+    else if (l.length) gen = 'legacy_pelvis_lr';
+    else if (w.length) gen = 'wwmi_external';
+    else if (u.length) gen = 'zzz_upper_only';
+    return { gen: gen, cats: cats, evidence: { skn_pelvis_modern_signals: m, legacy_pelvis_lr_signals: l, wwmi_external_signals: w, zzz_upper_signals: u } };
+  }
+
+  /* ---------- 수치 보조 ---------- */
+  function pctl(arr, q) {
+    if (!arr.length) return NaN;
+    var a = Float64Array.from(arr).sort(), k = (a.length - 1) * q / 100, f = Math.floor(k), c = Math.min(f + 1, a.length - 1);
+    return a[f] + (a[c] - a[f]) * (k - f);
+  }
+  function rint(v) { var r = Math.round(v); return (Math.abs(v % 1) === 0.5 && r % 2 !== 0) ? r - 1 : r; }
+  function rd(v, d) {
+    if (v === null || v === undefined || !isFinite(v)) return null;
+    var m = Math.pow(10, d === undefined ? 4 : d);
+    return Math.round(v * m) / m;
+  }
+  function count(m) { var c = 0; for (var i = 0; i < m.length; i++) if (m[i]) c++; return c; }
+  function idxOf(m) { var o = []; for (var i = 0; i < m.length; i++) if (m[i]) o.push(i); return o; }
+  function meanOver(v, m) { var s = 0, c = 0; for (var i = 0; i < m.length; i++) if (m[i]) { s += v[i]; c++; } return c ? s / c : NaN; }
+  function invalid(msg) { var e = new Error(msg); e.invalid = true; return e; }
+
+  function sha256(buf) {
+    var i, j;
+    if (!sha256.K) {
+      var K = [], H0 = [], p = 2, frac = function (x) { return ((x - Math.floor(x)) * 4294967296) | 0; };
+      while (K.length < 64) {
+        var prime = true;
+        for (j = 2; j * j <= p; j++) if (p % j === 0) { prime = false; break; }
+        if (prime) { if (H0.length < 8) H0.push(frac(Math.pow(p, 1 / 2))); K.push(frac(Math.pow(p, 1 / 3))); }
+        p++;
+      }
+      sha256.K = Int32Array.from(K); sha256.H = Int32Array.from(H0);
+    }
+    var C = sha256.K, H = sha256.H.slice(), src = new Uint8Array(buf), len = src.length, base = (len >> 6) << 6, w = new Int32Array(64);
+    var tail = new Uint8Array(len - base + 9 > 64 ? 128 : 64);
+    tail.set(src.subarray(base)); tail[len - base] = 128;
+    var dv = new DataView(tail.buffer);
+    dv.setUint32(tail.length - 8, Math.floor(len / 536870912)); dv.setUint32(tail.length - 4, (len * 8) >>> 0);
+    function block(b, o) {
+      var t;
+      for (t = 0; t < 16; t++, o += 4) w[t] = (b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3];
+      for (; t < 64; t++) {
+        var x = w[t - 15], y = w[t - 2];
+        w[t] = (w[t - 16] + w[t - 7] + ((x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ (x >>> 3)) + ((y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ (y >>> 10))) | 0;
+      }
+      var a = H[0], b1 = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (t = 0; t < 64; t++) {
+        var t1 = (h + ((e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7)) + ((e & f) ^ (~e & g)) + C[t] + w[t]) | 0;
+        var t2 = (((a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10)) + ((a & b1) ^ (a & c) ^ (b1 & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b1; b1 = a; a = (t1 + t2) | 0;
+      }
+      H[0] += a; H[1] += b1; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+    }
+    for (i = 0; i < base; i += 64) block(src, i);
+    for (i = 0; i < tail.length; i += 64) block(tail, i);
+    return Array.from(H).map(function (v) { return (v >>> 0).toString(16).padStart(8, '0'); }).join('');
+  }
+
+  /* ---------- 입력 해석 ---------- */
+  function parsePalette(text) {
+    var raw;
+    try { raw = JSON.parse(String(text).replace(/^\uFEFF/, '')); } catch (e) { throw invalid('팔레트 JSON을 읽을 수 없습니다: ' + e.message); }
+    if (!raw || typeof raw !== 'object') throw invalid('팔레트 JSON 구조를 알 수 없습니다.');
+    var out = new Map(), bad = new Set(), meta = { reference_dump_verified: false, target_buffer_bound: false };
+    var isObj = function (o) { return o && typeof o === 'object' && !Array.isArray(o); };
+    function reg(i, v) {
+      var b = isObj(v) ? v.bone : v;
+      if (typeof b !== 'string' || !b.trim()) bad.add(i); else out.set(i, b.trim());
+    }
+    if (Array.isArray(raw)) raw.forEach(function (v, i) { reg(i, v); });
+    else {
+      var flags = [];
+      [raw.metadata, raw._meta, raw].forEach(function (m, k) {
+        if (!isObj(m)) return;
+        if (m.target_blend_sha256 !== undefined) {
+          var h = String(m.target_blend_sha256).trim().toLowerCase();
+          if (!/^[0-9a-f]{64}$/.test(h)) throw invalid('팔레트의 target_blend_sha256 형식이 잘못됐습니다.');
+          if (meta.target_blend_sha256 && meta.target_blend_sha256 !== h) throw invalid('팔레트 안의 target_blend_sha256 값이 서로 다릅니다.');
+          meta.target_blend_sha256 = h;
+        }
+        if (k < 2 && (m.check_weight_l1_max !== undefined || m.unmapped !== undefined)) {
+          var u = Array.isArray(m.unmapped) ? m.unmapped.length : m.unmapped;
+          flags.push(typeof m.check_weight_l1_max === 'number' && m.check_weight_l1_max >= 0 && m.check_weight_l1_max <= 0.01 && u === 0);
+        }
+      });
+      meta.reference_dump_verified = flags.length > 0 && flags.every(Boolean);
+      var src = isObj(raw.palette_to_bone) ? raw.palette_to_bone : (isObj(raw.palette) ? raw.palette : raw);
+      Object.keys(src).forEach(function (k) { if (/^\d+$/.test(k)) reg(parseInt(k, 10), src[k]); });
+    }
+    if (!out.size) throw invalid('팔레트에 본 이름이 없습니다. palette_to_bone.json이 맞는지 확인하세요.');
+    return { map: out, bad: bad, meta: meta };
+  }
+
+  function sliceIB(ib, n, dr) {
+    var first = 0, cnt = ib.length, base = 0, meta = null, i;
+    if (dr) {
+      first = dr.first_index || 0; base = dr.base_vertex || 0; cnt = dr.index_count ? dr.index_count : ib.length - first;
+      if (first < 0 || cnt <= 0 || first + cnt > ib.length) return { err: 'draw_range [' + first + ':' + (first + cnt) + ']가 IB 길이 ' + ib.length + '를 넘습니다.' };
+      meta = { first_index: first, index_count: cnt, base_vertex: base };
+    }
+    if (!cnt || cnt % 3) return { err: '인덱스 개수(' + cnt + ')가 0이거나 3의 배수가 아닙니다.' };
+    var idx = new Uint32Array(cnt), lo = Infinity, hi = -Infinity, ok = 0;
+    for (i = 0; i < cnt; i++) { var v = ib[first + i] + base; if (v < lo) lo = v; if (v > hi) hi = v; idx[i] = v; }
+    if (lo < 0 || hi >= n) return { err: '인덱스 범위 [' + lo + ', ' + hi + ']가 정점 수 ' + n + '를 벗어났습니다.' };
+    for (i = 0; i < cnt; i += 3) if (idx[i] !== idx[i + 1] && idx[i + 1] !== idx[i + 2] && idx[i] !== idx[i + 2]) ok++;
+    if (!ok) return { err: '유효한 삼각형이 없습니다.' };
+    return { idx: idx, meta: meta, first: first, cnt: cnt, valid: ok };
+  }
+  function zeroRatio(u16, a, b) {
+    var h = 0, l = 0, nh = 0, nl = 0;
+    for (var i = a; i < b; i++) { if ((i - a) & 1) { nh++; if (!u16[i]) h++; } else { nl++; if (!u16[i]) l++; } }
+    return { hi: nh ? h / nh : 0, lo: nl ? l / nl : 0 };
+  }
+  function loadIB(buf, n, fmt, dr) {
+    var r32 = null, r16 = null, e32 = '크기가 4의 배수가 아닙니다.', e16 = '크기가 2의 배수가 아닙니다.', u16 = null, r, pick, used;
+    if (!buf.byteLength) throw invalid('IB 파일이 비어 있습니다.');
+    if (fmt !== 'r16_uint' && buf.byteLength % 4 === 0) { r = sliceIB(new Uint32Array(buf), n, dr); if (r.err) e32 = r.err; else r32 = r; }
+    if (fmt !== 'r32_uint' && buf.byteLength % 2 === 0) { u16 = new Uint16Array(buf); r = sliceIB(u16, n, dr); if (r.err) e16 = r.err; else r16 = r; }
+    if (fmt === 'r16_uint') { if (!r16) throw invalid('R16 IB 오류: ' + e16); pick = r16; used = 'R16_UINT'; }
+    else if (fmt === 'r32_uint') { if (!r32) throw invalid('R32 IB 오류: ' + e32); pick = r32; used = 'R32_UINT'; }
+    else if (r32 && r16) {
+      var z = zeroRatio(u16, 0, u16.length);
+      var sure = !dr && buf.byteLength >= 48 && r16.cnt / 3 >= 4 && 1 - r16.valid / (r16.cnt / 3) >= 0.35 && 1 - r32.valid / (r32.cnt / 3) < 0.10 && z.hi >= 0.90 && 1 - z.lo >= 0.50;
+      if (!sure) throw invalid('IB가 R16과 R32 양쪽으로 모두 읽힙니다. "IB 형식"에서 하나를 직접 고르세요.');
+      pick = r32; used = 'R32_UINT';
+    } else if (r32) { pick = r32; used = 'R32_UINT'; }
+    else if (r16) {
+      /* 범위를 벗어난 R32를 R16으로 잘못 읽는 경우를 막는다 */
+      var bad = false, q, odd = function (q) { return q.hi >= 0.5 || (q.hi >= 0.25 && q.hi > q.lo * 2.5 + 0.15); };
+      if (buf.byteLength % 4 === 0) {
+        if (u16.length >= 4) { q = zeroRatio(u16, 0, u16.length); bad = 1 - q.lo >= 0.30 && odd(q); }
+        if (!bad && r16.cnt >= 4) bad = odd(zeroRatio(u16, r16.first, r16.first + r16.cnt));
+      }
+      if (bad) throw invalid('R32 IB로 보이지만 인덱스가 정점 수를 벗어났습니다. Position과 IB가 같은 컴포넌트인지 확인하세요. (' + e32 + ')');
+      pick = r16; used = 'R16_UINT';
+    } else throw invalid('IB를 읽을 수 없습니다. R32: ' + e32 + ' / R16: ' + e16);
+    var tris = new Uint32Array(pick.valid * 3), act = new Uint8Array(n), o = 0, x = pick.idx;
+    for (var i = 0; i < x.length; i += 3) {
+      act[x[i]] = act[x[i + 1]] = act[x[i + 2]] = 1;
+      if (x[i] !== x[i + 1] && x[i + 1] !== x[i + 2] && x[i] !== x[i + 2]) { tris[o++] = x[i]; tris[o++] = x[i + 1]; tris[o++] = x[i + 2]; }
+    }
+    return { tris: tris, active: act, format: used, draw_range: pick.meta, total: x.length / 3 };
+  }
+  /* 고유 엣지 [u<v]와 그 엣지를 쓰는 삼각형 수 */
+  function uniqueEdges(tris, n) {
+    var m = tris.length, k = new Float64Array(m), i, e, a, b, o = 0, u = 0, j = -1;
+    for (i = 0; i < m; i += 3) for (e = 0; e < 3; e++) { a = tris[i + e]; b = tris[i + (e + 1) % 3]; k[o++] = a < b ? a * n + b : b * n + a; }
+    k.sort();
+    for (i = 0; i < m; i++) if (!i || k[i] !== k[i - 1]) u++;
+    var E = new Uint32Array(u * 2), C = new Uint32Array(u);
+    for (i = 0; i < m; i++) {
+      if (!i || k[i] !== k[i - 1]) { j++; a = Math.floor(k[i] / n); E[j * 2] = a; E[j * 2 + 1] = k[i] - a * n; }
+      C[j]++;
+    }
+    return { E: E, C: C };
+  }
+  function csr(E, n) {
+    var d = new Uint32Array(n + 1), i;
+    for (i = 0; i < E.length; i++) d[E[i] + 1]++;
+    for (i = 0; i < n; i++) d[i + 1] += d[i];
+    var p = d.slice(), a = new Uint32Array(E.length);
+    for (i = 0; i < E.length; i += 2) { a[p[E[i]]++] = E[i + 1]; a[p[E[i + 1]]++] = E[i]; }
+    return { off: d, adj: a };
+  }
+  function autoUnit(P, fallback) {
+    var a = [Infinity, Infinity], b = [-Infinity, -Infinity];
+    for (var i = 0; i < P.length; i += 3) for (var k = 0; k < 2; k++) { var v = P[i + 1 + k]; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; }
+    return (b[0] - a[0] > 20 || b[1] - a[1] > 20) ? 0.01 : fallback;
+  }
+
+  function prepare(inp) {
+    var pb = inp.position, bb = inp.blend, opt = inp.options || {}, i, k;
+    if (!pb || !bb) throw invalid('Position.buf와 Blend.buf가 모두 필요합니다.');
+    if (!pb.byteLength || pb.byteLength % 40) throw invalid('Position.buf 크기(' + pb.byteLength + ' B)가 40의 배수가 아닙니다.');
+    if (!bb.byteLength || bb.byteLength % 32) throw invalid('Blend.buf 크기(' + bb.byteLength + ' B)가 32의 배수가 아닙니다.');
+    var nt = pb.byteLength / 40;
+    if (nt !== bb.byteLength / 32) throw invalid('정점 수가 다릅니다. Position ' + nt + '개, Blend ' + bb.byteLength / 32 + '개입니다. 같은 컴포넌트의 파일인지 확인하세요.');
+    if (opt.draw_range && !inp.ib) throw invalid('draw_range를 쓰려면 .ib 파일이 필요합니다.');
+    var ib = inp.ib ? loadIB(inp.ib, nt, opt.ib_format || 'auto', opt.draw_range || null) : null;
+    var col = null, stride = null;
+    if (inp.texcoord) {
+      var tl = inp.texcoord.byteLength;
+      stride = opt.tex_stride || (tl % nt ? 0 : tl / nt);
+      if (!stride || stride % 4 || tl !== nt * stride) throw invalid('Texcoord.buf 크기(' + tl + ' B)가 정점 ' + nt + '개와 맞지 않습니다' + (opt.tex_stride ? '(선택한 stride ' + opt.tex_stride + ').' : '.'));
+      col = new Uint8Array(inp.texcoord);
+    }
+    var sub = !!opt.draw_range, orig, remap = null;
+    if (sub) { orig = Uint32Array.from(idxOf(ib.active)); remap = new Int32Array(nt).fill(-1); for (i = 0; i < orig.length; i++) remap[orig[i]] = i; }
+    else { orig = new Uint32Array(nt); for (i = 0; i < nt; i++) orig[i] = i; }
+    var n = orig.length, dp = new DataView(pb), db = new DataView(bb);
+    var P = new Float64Array(n * 3), N = new Float64Array(n * 3), W = new Float64Array(n * 4), I = new Float64Array(n * 4), C = col ? new Uint8Array(n * 4) : null;
+    for (i = 0; i < n; i++) {
+      var o = orig[i] * 40, q = orig[i] * 32;
+      for (k = 0; k < 3; k++) {
+        P[i * 3 + k] = dp.getFloat32(o + k * 4, true); N[i * 3 + k] = dp.getFloat32(o + 12 + k * 4, true);
+        if (!isFinite(P[i * 3 + k]) || !isFinite(N[i * 3 + k])) throw invalid('정점 ' + orig[i] + '의 좌표나 노멀이 NaN/Inf입니다.');
+      }
+      for (k = 0; k < 4; k++) {
+        W[i * 4 + k] = db.getFloat32(q + k * 4, true); I[i * 4 + k] = db.getUint32(q + 16 + k * 4, true);
+        if (C) C[i * 4 + k] = col[orig[i] * stride + k];
+      }
+    }
+    var unit = autoUnit(P, 1);
+    for (i = 0; i < n; i++) for (k = 0; k < 3; k++) { P[i * 3 + k] = P[i * 3 + k] * FLIP[k] * unit; N[i * 3 + k] *= FLIP[k]; }
+    var tris = ib ? ib.tris : new Uint32Array(0);
+    if (sub) { tris = tris.slice(); for (i = 0; i < tris.length; i++) tris[i] = remap[tris[i]]; }
+    return { nTotal: nt, n: n, orig: orig, P: P, N: N, Wraw: W, Iraw: I, col: C, texStride: stride, tris: tris, edges: uniqueEdges(tris, n).E, unit: unit, ib: ib, sub: sub, ref: ib ? (sub ? new Uint8Array(n).fill(1) : ib.active) : null };
+  }
+
+  /* ---------- 0.1mm 위치 용접 ---------- */
+  function weldIds(P, n) {
+    var K = new Float64Array(n), i, ok = true, B = 65536, S = 131072, pid = new Uint32Array(n), m = new Map(), np = 0;
+    for (i = 0; i < n && ok; i++) {
+      var a = rint(P[i * 3] * 10000) + B, b = rint(P[i * 3 + 1] * 10000) + B, c = rint(P[i * 3 + 2] * 10000) + B;
+      if (Math.min(a, b, c) < 0 || Math.max(a, b, c) >= S) ok = false; else K[i] = (a * S + b) * S + c;
+    }
+    if (ok) {
+      var s = K.slice().sort();
+      for (i = 0; i < n; i++) if (!i || s[i] !== s[i - 1]) m.set(s[i], np++);
+      for (i = 0; i < n; i++) pid[i] = m.get(K[i]);
+    } else for (i = 0; i < n; i++) {
+      var key = rint(P[i * 3] * 10000) + ',' + rint(P[i * 3 + 1] * 10000) + ',' + rint(P[i * 3 + 2] * 10000);
+      if (!m.has(key)) m.set(key, np++);
+      pid[i] = m.get(key);
+    }
+    return { pid: pid, np: np };
+  }
+  function weldedTris(tris, pid, np, core) {
+    var t = [], i, x;
+    for (i = 0; i < tris.length; i += 3) {
+      if (core && !(core[tris[i]] && core[tris[i + 1]] && core[tris[i + 2]])) continue;
+      var a = pid[tris[i]], b = pid[tris[i + 1]], c = pid[tris[i + 2]];
+      if (a === b || b === c || a === c) continue;
+      if (a > b) { x = a; a = b; b = x; } if (b > c) { x = b; b = c; c = x; } if (a > b) { x = a; a = b; b = x; }
+      t.push(a, b, c);
+    }
+    var m = t.length / 3, ord = new Uint32Array(m), k1 = new Float64Array(m), out = [], pk = -1, pc = -1;
+    for (i = 0; i < m; i++) { ord[i] = i; k1[i] = t[i * 3] * np + t[i * 3 + 1]; }
+    ord.sort(function (p, q) { return k1[p] - k1[q] || t[p * 3 + 2] - t[q * 3 + 2]; });
+    for (i = 0; i < m; i++) { var o = ord[i], c3 = t[o * 3 + 2]; if (k1[o] !== pk || c3 !== pc) { out.push(t[o * 3], t[o * 3 + 1], c3); pk = k1[o]; pc = c3; } }
+    return Uint32Array.from(out);
+  }
+
+  /* ---------- 목 기둥과 열린 테두리 ---------- */
+  function rimForComponent(S, comp) {
+    var P = S.P, n = S.n, pid = S.pid, i, j, inC = new Uint8Array(S.np), none = new Uint8Array(n);
+    comp.ids.forEach(function (c) { inC[c] = 1; });
+    var zs = [], wy = 0, ws = 0, prim = new Uint8Array(n);
+    for (i = 0; i < n; i++) if (S.core[i] && inC[pid[i]]) {
+      prim[i] = 1;
+      if (S.mnk[i]) { zs.push(P[i * 3 + 2]); wy += P[i * 3 + 1] * S.nk[i]; ws += S.nk[i]; }
+    }
+    if (zs.length < 5) return { col: none, rim: none, method: 'no_primary_neck_seeds' };
+    var cy = wy / ws, z2 = pctl(zs, 2), z98 = pctl(zs, 98), zm = pctl(zs, 50), col = new Uint8Array(n), nkCnt = 0, lo = Infinity, hi = -Infinity;
+    function near(i, dx, dy, dn) {
+      return prim[i] && Math.abs(P[i * 3]) <= dx && Math.abs(P[i * 3 + 1] - cy) <= dy && P[i * 3 + 2] >= z2 - dn && P[i * 3 + 2] <= z98 + 0.180 && S.nk[i] + S.hd[i] >= 0.25;
+    }
+    for (i = 0; i < n; i++) if (near(i, 0.115, 0.125, 0.040)) { col[i] = 1; if (S.nk[i] >= 0.25) nkCnt++; lo = Math.min(lo, P[i * 3 + 2]); hi = Math.max(hi, P[i * 3 + 2]); }
+    if (nkCnt < 5 || hi - lo < 0.030) return { col: none, rim: none, method: 'neck_col_too_short' };
+    var be = [];
+    for (i = 0; i < S.C.length; i++) if (S.C[i] === 1 && inC[S.E[i * 2]] && inC[S.E[i * 2 + 1]]) be.push(S.E[i * 2], S.E[i * 2 + 1]);
+    if (!be.length) return { col: col, rim: none, method: 'closed_neck_no_open_boundary' };
+    var cand = new Uint8Array(n), cN = 0;
+    for (i = 0; i < n; i++) if (near(i, 0.125, 0.135, 0.120)) { cand[i] = 1; cN++; }
+    if ((S.hairFrac >= 0.03 || (S.nUpper < 10 && comp.hd > 3 * Math.max(comp.nk, 1e-6))) && cN >= 5) {
+      var seeds = [];
+      for (i = 0; i < n; i++) if (S.mnk[i] && prim[i]) seeds.push(i);
+      for (i = 0; i < n; i++) if (cand[i]) {
+        var ok = false;
+        for (j = 0; j < seeds.length && !ok; j++) { var s = seeds[j], a = P[i * 3] - P[s * 3], b = P[i * 3 + 1] - P[s * 3 + 1], c = P[i * 3 + 2] - P[s * 3 + 2]; ok = Math.sqrt(a * a + b * b + c * c) <= 0.100; }
+        if (!ok) cand[i] = 0;
+      }
+    }
+    var pc = new Uint8Array(S.np), adj = new Map(), link = function (u, v) { if (!adj.has(u)) adj.set(u, []); adj.get(u).push(v); };
+    for (i = 0; i < n; i++) if (cand[i]) pc[pid[i]] = 1;
+    for (i = 0; i < be.length; i += 2) if (pc[be[i]] && pc[be[i + 1]]) { link(be[i], be[i + 1]); link(be[i + 1], be[i]); }
+    if (!adj.size) return { col: col, rim: none, method: 'no_top_open_boundary_loop' };
+    var seen = new Uint8Array(S.np), loops = [];
+    adj.forEach(function (_, node) {
+      if (seen[node]) return;
+      var q = [node], inL = new Uint8Array(S.np), L = { m: new Uint8Array(n), c: 0, z: -Infinity, hd: 0, x0: Infinity, x1: -Infinity };
+      seen[node] = 1; inL[node] = 1;
+      for (var h = 0; h < q.length; h++) adj.get(q[h]).forEach(function (nb) { if (!seen[nb]) { seen[nb] = 1; inL[nb] = 1; q.push(nb); } });
+      for (var i = 0; i < n; i++) if (cand[i] && inL[pid[i]]) { L.m[i] = 1; L.c++; L.hd += S.hd[i]; L.z = Math.max(L.z, P[i * 3 + 2]); L.x0 = Math.min(L.x0, P[i * 3]); L.x1 = Math.max(L.x1, P[i * 3]); }
+      if (L.c >= 5) { L.hd = Math.round(L.hd / L.c * 100) / 100; L.up = L.z >= zm - 0.005 ? 1 : 0; loops.push(L); }
+    });
+    if (!loops.length) return { col: col, rim: none, method: 'no_valid_boundary_loop_ge5' };
+    loops.sort(function (a, b) { return b.up - a.up || b.hd - a.hd || b.c - a.c || b.z - a.z; });
+    var T = loops[0], rim = T.m.slice();
+    /* X=0에서 끊긴 좌우 반쪽 테두리는 하나로 합친다 */
+    if (T.up && T.hd >= 0.70) {
+      var ol = T.x0 > -0.005, or = T.x1 < 0.005;
+      if (ol || or) for (i = 1; i < loops.length; i++) {
+        var M = loops[i];
+        if (M.up && M.hd >= 0.70 && ((ol && M.x0 < -0.005) || (or && M.x1 > 0.005))) { for (j = 0; j < n; j++) if (M.m[j]) rim[j] = 1; break; }
+      }
+    }
+    return { col: col, rim: rim, method: 'open_boundary_loop' };
+  }
+  function primaryNeck(P, n, tris, core, nk, hd, torso, hairFrac, nUpper) {
+    var none = new Uint8Array(n), mnk = new Uint8Array(n), i, h;
+    for (i = 0; i < n; i++) if (core[i] && nk[i] >= 0.25) mnk[i] = 1;
+    var fail = function (m) { return { col: none, rim: none, method: m, cands: [] }; };
+    if (!tris.length || count(mnk) < 5) return fail('no_ib_or_neck');
+    var w = weldIds(P, n), T = weldedTris(tris, w.pid, w.np, core), np = w.np;
+    if (!T.length) return fail('no_core_tris');
+    var ue = uniqueEdges(T, np), G = csr(ue.E, np);
+    var S = { P: P, n: n, pid: w.pid, np: np, E: ue.E, C: ue.C, core: core, mnk: mnk, nk: nk, hd: hd, hairFrac: hairFrac, nUpper: nUpper };
+    var sn = new Float64Array(np), sh = new Float64Array(np), st = new Float64Array(np), cn = new Uint32Array(np), cv = new Uint32Array(np);
+    for (i = 0; i < n; i++) if (core[i]) { var p = w.pid[i]; sn[p] += nk[i]; sh[p] += hd[i]; st[p] += torso[i]; if (mnk[i]) cn[p]++; cv[p]++; }
+    var vis = new Uint8Array(np), comps = [];
+    for (var s = 0; s < np; s++) {
+      if (!cn[s] || vis[s]) continue;
+      var q = [s], C = { ids: q, nk: 0, hd: 0, tw: 0, c: 0, v: 0 }, inC = new Uint8Array(np);
+      vis[s] = 1;
+      for (h = 0; h < q.length; h++) {
+        var c = q[h]; C.nk += sn[c]; C.hd += sh[c]; C.tw += st[c]; C.c += cn[c]; C.v += cv[c]; inC[c] = 1;
+        for (i = G.off[c]; i < G.off[c + 1]; i++) if (!vis[G.adj[i]]) { vis[G.adj[i]] = 1; q.push(G.adj[i]); }
+      }
+      if (C.c < 5) continue;
+      var lo = Infinity, hi = -Infinity, k = 0;
+      for (i = 0; i < n; i++) if (core[i] && inC[w.pid[i]] && nk[i] + hd[i] >= 0.25) { k++; lo = Math.min(lo, P[i * 3 + 2]); hi = Math.max(hi, P[i * 3 + 2]); }
+      C.col = k >= 5 && hi - lo >= 0.030 ? 1 : 0;
+      var rat = C.hd / Math.max(C.nk + C.hd, 1e-6), br = Math.min(C.nk, C.hd), mid = rat >= 0.25 && rat <= 0.95;
+      if (C.col && C.tw >= 5 && mid && br >= 3) { C.tier = 2; C.a = rd(C.tw, 2); C.b = rd(br, 3); }
+      else if (C.col && mid && C.hd >= 2) { C.tier = 1; C.a = rd(br, 3); C.b = rd(C.hd, 3); }
+      else { C.tier = 0; C.a = rd(C.nk, 3); C.b = rd(C.tw, 2); }
+      comps.push(C);
+    }
+    if (!comps.length) return fail('no_primary_neck_comp');
+    comps.sort(function (a, b) { return b.tier - a.tier || b.col - a.col || b.a - a.a || b.b - a.b || b.v - a.v; });
+    var ev = comps.filter(function (c) { return c.tier >= 1; }), cands = [], first = null;
+    if (!ev.length) ev = comps.slice(0, 1);
+    ev.forEach(function (c) { var r = rimForComponent(S, c); if (!first) first = r; if (count(r.rim) >= 5) cands.push(r); });
+    var best = cands[0] || first;
+    return { col: best.col, rim: best.rim, method: best.method, cands: cands, weld: w };
+  }
+
+  /* ---------- 엣지 L1 (12mm 길이 보정) ---------- */
+  function edgeL1(W, I, u, v) {
+    var o = 0, a, b, su = 0, sv = 0;
+    for (a = 0; a < 4; a++) {
+      su += W[u * 4 + a]; sv += W[v * 4 + a];
+      if (I[u * 4 + a] >= 0) for (b = 0; b < 4; b++) if (I[u * 4 + a] === I[v * 4 + b]) o += Math.min(W[u * 4 + a], W[v * 4 + b]);
+    }
+    return Math.max(0, su + sv - 2 * o);
+  }
+  function evalEdges(A, mask, core, badOut) {
+    var E = A.edges, P = A.P, ref = TH.edge_l1_ref_length_mm / 1000, L = [], i;
+    for (i = 0; i < E.length; i += 2) {
+      var u = E[i], v = E[i + 1], cross = mask[u] !== mask[v];
+      if (!mask[u] && !mask[v]) continue;
+      if (cross && !(core[u] && core[v])) continue;
+      var dx = P[u * 3] - P[v * 3], dy = P[u * 3 + 1] - P[v * 3 + 1], dz = P[u * 3 + 2] - P[v * 3 + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (!(d > 1e-6 && d <= MAX_EDGE_M)) continue;
+      var raw = edgeL1(A.W, A.I, u, v);
+      L.push([raw / Math.max(d / ref, 1), raw, d, u, v, cross]);
+    }
+    if (L.length < 5) return null;
+    var s = 0, sr = 0, g = 0, gr = 0, inn = 0;
+    L.forEach(function (e) { s += e[0]; sr += e[1]; if (e[0] > 0.6) { g++; if (badOut) badOut.push(e[3], e[4]); } if (e[1] > 0.6) gr++; if (!e[5]) inn++; });
+    var p95 = pctl(L.map(function (e) { return e[0]; }), 95);
+    L.sort(function (a, b) { return b[0] - a[0]; });
+    return {
+      evaluated_edges: L.length, internal_edges: inn, boundary_edges: L.length - inn, ref_edge_mm: TH.edge_l1_ref_length_mm,
+      mean_l1: s / L.length, p95_l1: p95, max_l1: L[0][0], gt_06_pct: 100 * g / L.length, raw_mean_l1: sr / L.length, raw_gt_06_pct: 100 * gr / L.length,
+      worst_edges: L.slice(0, 5).map(function (e) { return { orig_v0: A.orig[e[3]], orig_v1: A.orig[e[4]], length_mm: rd(e[2] * 1000, 3), l1_norm: rd(e[0]), l1_raw: rd(e[1]), is_boundary: e[5] }; })
+    };
+  }
+
+  /* ---------- COLOR.RGBA: 전체와 R>0을 따로 집계 ---------- */
+  function colorBlock(c, ids) {
+    if (!ids.length) return null;
+    var r = 0, g = 0, g250 = 0, b = 0, b5 = 0, a = 0, n = ids.length, R = [];
+    ids.forEach(function (i) {
+      var o = i * 4, G = c[o + 1];
+      r += c[o]; R.push(c[o]); if (G === 127 || G === 128) g++; if (G >= 250) g250++;
+      if (c[o + 2]) b++; if (c[o + 2] & 32) b5++; if (!c[o + 3]) a++;
+    });
+    return { verts: n, R_mean: r / n, R_median: pctl(R, 50), G_127_128_pct: 100 * g / n, G_ge_250_pct: 100 * g250 / n, B_gt_0_pct: 100 * b / n, B_bit5_pct: 100 * b5 / n, A_eq_0_pct: 100 * a / n };
+  }
+  function evalColor(c, mask) {
+    var ids = idxOf(mask), act = ids.filter(function (i) { return c[i * 4] > 0; }), all = colorBlock(c, ids), ac = colorBlock(c, act), F = [], W = [];
+    var f = function (v) { return v.toFixed(1) + '%'; };
+    if (all.B_bit5_pct > TH.color_b_bit5_fail_pct) F.push(['BODY_COLOR_B_BIT5_SET', 'COLOR.B Bit 5가 켜진 정점이 ' + f(all.B_bit5_pct) + '입니다.']);
+    else if (all.B_gt_0_pct > TH.color_b_gt0_fail_pct) F.push(['BODY_COLOR_B_EXCESSIVE', 'COLOR.B가 0보다 큰 정점이 ' + f(all.B_gt_0_pct) + '입니다.']);
+    else if (all.B_bit5_pct > TH.color_b_bit5_warn_pct) W.push(['BODY_COLOR_B_BIT5_MINOR', 'COLOR.B Bit 5가 켜진 정점이 ' + f(all.B_bit5_pct) + ' 있습니다.']);
+    else if (all.B_gt_0_pct > TH.color_b_gt0_warn_pct) W.push(['BODY_COLOR_B_NONZERO', 'COLOR.B가 0보다 큰 정점이 ' + f(all.B_gt_0_pct) + ' 있습니다.']);
+    if (all.G_ge_250_pct > TH.color_g_ge250_warn_pct) W.push(['HIGH_COLOR_G_GE250', 'COLOR.G가 250 이상인 정점이 ' + f(all.G_ge_250_pct) + '입니다. 공식 순정 16종도 손 등에 255를 쓰므로 이 값만으로 결함은 아닙니다.']);
+    if (all.G_127_128_pct < TH.color_g_127_128_warn_pct) W.push(['LOW_COLOR_G_127_128', 'COLOR.G가 127~128인 정점이 ' + f(all.G_127_128_pct) + '뿐입니다(기준 80%).']);
+    if (all.A_eq_0_pct < TH.color_a_eq0_warn_pct) W.push(['NONZERO_COLOR_A', '목 밖에서 COLOR.A가 0이 아닌 정점이 ' + f(100 - all.A_eq_0_pct) + '입니다.']);
+    if (ac && ac.R_mean > TH.color_r_high_warn) W.push(['THICK_ACTIVE_COLOR_R', '외곽선이 켜진 정점의 COLOR.R 평균이 ' + ac.R_mean.toFixed(1) + '로 두껍습니다.']);
+    var L = F.concat(W);
+    return {
+      status: F.length ? FAIL : (W.length ? WARN : PASS), code: L.map(function (x) { return x[0]; }).join('; ') || null,
+      msg: L.map(function (x) { return x[1]; }).join(' ') || 'COLOR 값이 기준 안에 있습니다(G=127~128 ' + f(all.G_127_128_pct) + ').',
+      metrics: { R_zero_pct: 100 * (ids.length - act.length) / ids.length, all: all, active_r_gt0: ac }
+    };
+  }
+
+  /* ---------- 얼굴 ↔ 몸 간격 ---------- */
+  function parseFace(buf, unit) {
+    if (!buf.byteLength || buf.byteLength % 40) throw invalid('FacePosition.buf 크기(' + buf.byteLength + ' B)가 40의 배수가 아닙니다.');
+    var m = buf.byteLength / 40, d = new DataView(buf), P = new Float64Array(m * 3), N = new Float64Array(m * 3), i, k;
+    for (i = 0; i < m; i++) for (k = 0; k < 3; k++) {
+      P[i * 3 + k] = d.getFloat32(i * 40 + k * 4, true); N[i * 3 + k] = d.getFloat32(i * 40 + 12 + k * 4, true);
+      if (!isFinite(P[i * 3 + k]) || !isFinite(N[i * 3 + k])) throw invalid('FacePosition.buf에 NaN/Inf 값이 있습니다.');
+    }
+    var u = autoUnit(P, unit);
+    for (i = 0; i < m; i++) {
+      var l = Math.max(Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]), 1e-12);
+      for (k = 0; k < 3; k++) { P[i * 3 + k] *= FLIP[k] * u; N[i * 3 + k] *= FLIP[k] / l; }
+    }
+    return { P: P, N: N, n: m };
+  }
+  function evalFace(A, face, rim, weld) {
+    var F = face.P, fn = face.n, ids = idxOf(rim), n = ids.length, i, j, k, R = TH.face_seam_match_radius_mm / 1000, FR = TH.face_seam_facing_radius_mm / 1000;
+    var X = ids.map(function (v) { return A.P[v * 3]; }), Y = ids.map(function (v) { return A.P[v * 3 + 1]; }), Z = ids.map(function (v) { return A.P[v * 3 + 2]; });
+    var D = new Float64Array(n), FI = new Uint32Array(n), ymax = -Infinity, fac = [];
+    for (j = 0; j < fn; j++) ymax = Math.max(ymax, F[j * 3 + 1]);
+    for (i = 0; i < n; i++) {
+      var best = Infinity, bi = 0;
+      for (j = 0; j < fn; j++) { var a = X[i] - F[j * 3], b = Y[i] - F[j * 3 + 1], c = Z[i] - F[j * 3 + 2], q = a * a + b * b + c * c; if (q < best) { best = q; bi = j; } }
+      D[i] = Math.sqrt(best); FI[i] = bi;
+      if ((D[i] <= FR && Y[i] <= ymax + 0.001) || Y[i] <= ymax) fac.push(i);
+    }
+    if (fac.length < 5) return { status: FAIL, code: 'NO_FACING_BODY_NECK_SEAM', msg: '얼굴과 마주 보는 목 테두리 정점이 ' + fac.length + '개뿐입니다(최소 간격 ' + (Math.min.apply(null, Array.from(D)) * 1000).toFixed(2) + 'mm).', metrics: { body_rim_verts: n, facing_rim_verts: fac.length, matched_rim_verts: 0, rim_coverage_pct: 0 }, facing: fac.length };
+    var g = fac.map(function (i) { return D[i] * 1000; }), mt = fac.filter(function (i) { return D[i] <= R; }), cov = 100 * mt.length / fac.length;
+    var ang = fac.map(function (i) {
+      var v = ids[i], f = FI[i], N = A.N, l = Math.max(Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]), 1e-12), d = 0;
+      for (k = 0; k < 3; k++) d += N[v * 3 + k] / l * face.N[f * 3 + k];
+      return Math.acos(Math.max(-1, Math.min(1, d))) * 180 / Math.PI;
+    });
+    var mp95 = pctl(mt.length >= 5 ? mt.map(function (i) { return D[i] * 1000; }) : g, 95), med = pctl(g, 50), fp95 = pctl(g, 95), eff = Math.max(mp95, med);
+
+    /* 귀 벽 중간 구멍: 양 끝은 붙어 있고 한쪽 옆면에만 있는 벌어진 구간 */
+    var mid = 0, w = weld || weldIds(A.P, A.n), T = weldedTris(A.tris, w.pid, w.np, null);
+    if (T.length) {
+      var loc = new Map(), ud = [], ux = [], uc = [], ue = uniqueEdges(T, w.np);
+      ids.forEach(function (v, i) { var p = w.pid[v]; if (!loc.has(p)) { loc.set(p, ud.length); ud.push(Infinity); ux.push(0); uc.push(0); } var l = loc.get(p); ud[l] = Math.min(ud[l], D[i]); ux[l] += X[i]; uc[l]++; });
+      var adj = ud.map(function () { return []; }), vis = new Uint8Array(ud.length);
+      for (i = 0; i < ue.C.length; i++) if (ue.C[i] === 1) { var la = loc.get(ue.E[i * 2]), lb = loc.get(ue.E[i * 2 + 1]); if (la !== undefined && lb !== undefined) { adj[la].push(lb); adj[lb].push(la); } }
+      for (i = 0; i < ud.length; i++) {
+        if (ud[i] <= R || vis[i]) continue;
+        var seg = [i], nb = new Set(), allL = true, allR = true, mx = 0;
+        vis[i] = 1;
+        for (var h = 0; h < seg.length; h++) {
+          var u = seg[h], xx = ux[u] / uc[u];
+          if (!(xx > 0.020)) allL = false; if (!(xx < -0.020)) allR = false;
+          mx = Math.max(mx, ud[u]);
+          for (k = 0; k < adj[u].length; k++) { var e = adj[u][k]; if (ud[e] <= R) nb.add(e); else if (!vis[e]) { vis[e] = 1; seg.push(e); } }
+        }
+        if (nb.size >= 2 && (allL || allR)) mid = Math.max(mid, mx * 1000);
+      }
+    }
+    /* 좌우 각각 귀 뒤 간격과 높이 차 */
+    var rear = [], sides = {}, miss = [], zpar = 0, pdist = 0;
+    for (j = 0; j < fn; j++) if (F[j * 3 + 1] >= ymax - 0.020) rear.push(j);
+    [['L', 1], ['R', -1]].forEach(function (sd) {
+      var s = sd[1], fs = 0, bs = 0, yf = -Infinity, zf = -Infinity, my = -Infinity, mz = -Infinity, mc = 0, i, j, t;
+      for (j = 0; j < fn; j++) { var fx = F[j * 3] * s; if (fx > 0.005) fs++; if (fx >= -0.005) { yf = Math.max(yf, F[j * 3 + 1]); zf = Math.max(zf, F[j * 3 + 2]); } }
+      for (i = 0; i < n; i++) if (X[i] * s > 0.005) bs++;
+      if (!fs) { if (bs) miss.push(sd[0]); return; }
+      mt.forEach(function (i) { if (X[i] * s >= -0.005) { mc++; my = Math.max(my, Y[i]); mz = Math.max(mz, Z[i]); } });
+      var o = sides[sd[0]] = { gap: 999, zdrop: 999 };
+      if (!mc) { zpar = Math.max(zpar, 999); pdist = Math.max(pdist, 999); return; }
+      var zmx = -Infinity, zpm = -Infinity;
+      for (i = 0; i < n; i++) {
+        if (!(X[i] * s >= -0.005 && Y[i] > yf && Y[i] <= yf + 0.080 && Z[i] > mz + 0.005 && Z[i] <= zf + 0.005 && Math.abs(X[i] - F[FI[i] * 3]) * 1000 <= 12)) continue;
+        zmx = Math.max(zmx, Z[i]);
+        var par = Math.hypot(X[i] - F[FI[i] * 3], Z[i] - F[FI[i] * 3 + 2]) * 1000 <= 2;
+        for (t = 0; t < rear.length && !par; t++) { var f = rear[t], dy = Y[i] - F[f * 3 + 1]; if (dy > 0.002 && dy <= 0.080 && Math.hypot(X[i] - F[f * 3], Z[i] - F[f * 3 + 2]) * 1000 <= 0.5) par = true; }
+        if (par) { zpm = Math.max(zpm, Z[i]); pdist = Math.max(pdist, D[i] * 1000); }
+      }
+      o.gap = (yf - my) * 1000; o.zdrop = zmx > -Infinity ? (zmx - mz) * 1000 : 0;
+      if (zpm > -Infinity) zpar = Math.max(zpar, (zpm - mz) * 1000);
+    });
+    var rg = 0, rz = 0, np95 = pctl(ang, 95), Fl = [], In = [], Wn = [], mm = function (v) { return v.toFixed(2) + 'mm'; };
+    Object.keys(sides).forEach(function (s, i) { rg = i ? Math.max(rg, sides[s].gap) : sides[s].gap; rz = i ? Math.max(rz, sides[s].zdrop) : sides[s].zdrop; });
+    if (cov < TH.face_seam_cov_fail_pct) Fl.push(['FACE_SEAM_PARTIAL_COVERAGE', '얼굴과 2mm 안에서 맞닿는 목 테두리가 ' + cov.toFixed(1) + '%뿐입니다.']);
+    else if (cov < TH.face_seam_cov_warn_pct) Wn.push(['FACE_SEAM_COVERAGE_BELOW_IDEAL', '맞닿는 목 테두리가 ' + cov.toFixed(1) + '%입니다(기준 85%).']);
+    if (mid > TH.face_seam_mid_ear_gap_fail_mm) Fl.push(['FACE_SEAM_MID_EAR_GAP_FAIL', '귀 옆 중간 구간이 ' + mm(mid) + ' 벌어졌습니다.']);
+    if (rg > TH.face_seam_rear_gap_fail_mm) Fl.push(['FACE_SEAM_REAR_EAR_GAP_FAIL', '귀 뒤 테두리가 ' + mm(rg) + ' 모자랍니다.']);
+    if (zpar > TH.face_seam_rear_z_drop_fail_mm || pdist > TH.face_seam_mid_ear_gap_fail_mm) Fl.push(['FACE_SEAM_REAR_EAR_Z_DROP_FAIL', '귀 뒤 벽이 뒤로 밀렸습니다(' + mm(pdist) + ').']);
+    else if (rz > TH.face_seam_rear_z_drop_fail_mm) In.push(['FACE_SEAM_REAR_WALL_AMBIGUOUS', '귀 뒤 벽 높이 차가 ' + mm(rz) + '라 단독 판정이 어렵습니다. 감사기의 --ref-body-pos로 순정 몸과 비교하세요.']);
+    if (miss.length) In.push(['FACE_SEAM_ONE_SIDED_FACE_INCOMPLETE', '얼굴 버퍼에 ' + miss.join(', ') + '쪽 정점이 없습니다.']);
+    if (fp95 > TH.face_seam_facing_p95_fail_mm) Fl.push(['FACE_SEAM_SEVERE_PARTIAL_GAP', '테두리 간격 p95가 ' + mm(fp95) + '입니다.']);
+    if (eff > TH.face_seam_gap_fail_mm) Fl.push(['FACE_SEAM_GAP_FAIL', '테두리 간격이 ' + mm(eff) + '입니다.']);
+    else if (eff > TH.face_seam_gap_warn_mm) Wn.push(['FACE_SEAM_GAP_WARN', '테두리 간격이 ' + mm(eff) + '입니다.']);
+    if (np95 > 90) Fl.push(['FACE_SEAM_NORMAL_FLIP', '경계 노멀이 뒤집혔습니다(p95 ' + np95.toFixed(0) + '°).']);
+    else if (np95 > 45) Wn.push(['FACE_SEAM_NORMAL_DISCONTINUITY', '경계 노멀 차이가 p95 ' + np95.toFixed(0) + '°입니다.']);
+    var L = Fl.concat(In, Wn), sv = function (s, k) { return sides[s] ? rd(sides[s][k]) : null; };
+    return {
+      status: Fl.length ? FAIL : (In.length ? INC : (Wn.length ? WARN : PASS)), code: L.map(function (x) { return x[0]; }).join('; ') || null, facing: fac.length,
+      msg: L.map(function (x) { return x[1]; }).join(' ') || '얼굴과 목 테두리가 ' + cov.toFixed(1) + '% 맞닿아 있습니다(간격 p95 ' + mm(mp95) + ').',
+      metrics: { body_rim_verts: n, facing_rim_verts: fac.length, matched_rim_verts: mt.length, rim_coverage_pct: rd(cov, 2), gap_median_mm: rd(med), gap_p95_mm: rd(mp95), facing_gap_p95_mm: rd(fp95), gap_max_mm: rd(Math.max.apply(null, g)), mid_ear_gap_max_mm: rd(mid),
+        rear_ear_gap_l_mm: sv('L', 'gap'), rear_ear_gap_r_mm: sv('R', 'gap'), rear_ear_z_drop_l_mm: sv('L', 'zdrop'), rear_ear_z_drop_r_mm: sv('R', 'zdrop'), rear_ear_parallel_dist_max_mm: rd(pdist), normal_angle_p95_deg: rd(np95, 2), weight_l1_evaluated: false }
+    };
+  }
+
+  /* ---------- 무팔레트 역할 추정 ---------- */
+  function estimateRole(cx, cy, cz, B) {
+    var zr = (cz - B.base) / B.H, sym = Math.abs(cx) < 0.015;
+    if (zr >= 0.84) return sym ? 'Head/Neck 후보' : 'Hair/Ear 후보';
+    if (zr >= 0.72) return sym ? 'Spine2/Clavicle 중앙 후보' : (Math.abs(cx) > 0.12 ? 'UpperArm/Shoulder 후보' : (cy < B.ymed - 0.03 ? 'Chest/Breast 후보' : 'Clavicle/Scapula 후보'));
+    if (zr >= 0.59) return sym ? 'Spine/Spine1 후보' : (Math.abs(cx) > 0.18 ? 'Forearm/Hand 후보' : 'Rib/Waist 후보');
+    if (zr >= 0.45) return sym ? 'Bip001_Pelvis 후보' : (cy < B.ymed - 0.02 ? 'Pelvis_01(전면) 후보' : (cy > B.ymed + 0.02 ? 'Pelvis_04(후면) 후보' : 'Pelvis_02/Trochanter 후보'));
+    return 'Thigh/RouTui/Calf 후보';
+  }
+
+  /* ---------- 메인 진단 ---------- */
+  function analyze(inp) {
+    var A = prepare(inp), n = A.n, P = A.P, pal = inp.palette ? parsePalette(inp.palette) : null;
+    var W = A.W = A.Wraw.slice(), I = A.I = A.Iraw.slice(), checks = A.checks = [], i, k, b, o, w, s;
+    A.issues = []; A.warnings = []; A.palette = pal ? pal.map : null; A.mode = pal ? 'audit' : 'inspect_groups';
+    A.flags = new Uint16Array(n); A.badEdges = []; A.regions = {}; A.zone = new Uint8Array(n);
+    A.hashes = { pos_sha256: sha256(inp.position), blend_sha256: sha256(inp.blend), tex_sha256: inp.texcoord ? sha256(inp.texcoord) : null, ib_sha256: inp.ib ? sha256(inp.ib) : null, face_pos_sha256: inp.face ? sha256(inp.face) : null };
+    A.face = inp.face ? parseFace(inp.face, A.unit) : null;
+
+    function add(id, region, title, status, msg, x) {
+      x = x || {};
+      var c = { id: id, region: region, title: title, status: status, code: x.code || null, summary: msg, metrics: x.metrics || {}, optional: !!x.optional, view: x.view || null, key: x.key || null, bones: x.bones || null };
+      checks.push(c);
+      if (status === FAIL) A.issues.push((c.code || id) + ': ' + msg); else if (status === WARN || status === INC) A.warnings.push((c.code || id) + ': ' + msg);
+      return c;
+    }
+
+    /* 0) 원시 웨이트 위생 + 정규화 + 중복 본 합산 */
+    var zero = 0, orphan = 0, drift = 0, dup = 0, unmV = 0, unm = new Set(), refN = 0;
+    for (i = 0; i < n; i++) {
+      var um = false, dv = false, ref = !A.ref || A.ref[i];
+      s = 0;
+      for (k = 0; k < 4; k++) {
+        w = A.Wraw[i * 4 + k];
+        if (!isFinite(w)) throw invalid('정점 ' + A.orig[i] + '의 웨이트가 NaN/Inf입니다.');
+        if (w < 0) throw invalid('정점 ' + A.orig[i] + '에 음수 웨이트가 있습니다.');
+        s += w;
+      }
+      if (ref) refN++;
+      if (s < 1e-6) { if (ref) { zero++; A.flags[i] |= FLAG.ZERO; } else orphan++; } else if (ref && Math.abs(s - 1) > TH.raw_weight_sum_tol) drift++;
+      for (k = 0; k < 4; k++) {
+        o = i * 4 + k; w = A.Wraw[o];
+        if (w > 0 && pal) {
+          if (pal.bad.has(I[o])) throw invalid('팔레트에서 본 이름이 비어 있는 그룹 ' + I[o] + '번을 정점이 쓰고 있습니다.');
+          if (!pal.map.has(I[o])) { unm.add(I[o]); um = true; }
+        }
+        for (b = k + 1; b < 4; b++) if (w > 1e-6 && A.Wraw[i * 4 + b] > 1e-6 && A.Iraw[o] === A.Iraw[i * 4 + b]) dv = true;
+      }
+      if (dv) dup++;
+      if (um) unmV++;
+      for (k = 0; k < 4; k++) { o = i * 4 + k; W[o] = s > 1e-12 ? W[o] / s : 0; if (!(W[o] > 0)) { W[o] = 0; I[o] = -1; } }
+      for (k = 0; k < 4; k++) for (b = k + 1; b < 4; b++) if (I[i * 4 + k] >= 0 && I[i * 4 + k] === I[i * 4 + b]) { W[i * 4 + k] += W[i * 4 + b]; W[i * 4 + b] = 0; I[i * 4 + b] = -1; }
+    }
+    if (refN && zero === refN) throw invalid('모든 정점의 웨이트 합이 0입니다. Blend.buf 형식을 확인하세요.');
+    var hf = [], hw = [];
+    if (unmV) hf.push(['UNMAPPED_BONE_ID', '팔레트에 없는 그룹 번호를 쓰는 정점이 ' + unmV + '개입니다.']);
+    if (zero) hf.push(['ZERO_SUM_WEIGHT', '웨이트 합이 0인 정점이 ' + zero + '개입니다.']);
+    if (drift) hf.push(['WEIGHT_SUM_DRIFT', '웨이트 합이 1에서 벗어난 정점이 ' + drift + '개입니다.']);
+    if (orphan) hw.push(['UNREFERENCED_ZERO_SUM_WEIGHT', 'IB가 쓰지 않는 0-가중 정점이 ' + orphan + '개입니다.']);
+    if (dup) hw.push(['DUPLICATE_BONE_SLOTS', '같은 본이 두 칸에 든 정점이 ' + dup + '개입니다.']);
+    var hl = hf.concat(hw);
+    add('raw_weight_hygiene', 'common', '원시 웨이트', hf.length ? FAIL : (hw.length ? WARN : PASS), hl.map(function (x) { return x[1]; }).join(' ') || '0-가중, 합계 이탈, 중복 본이 없습니다.', {
+      code: hl.map(function (x) { return x[0]; }).join('; '), view: 'defect',
+      metrics: { zero_sum_verts: zero, unreferenced_zero_sum_verts: orphan, sum_drift_verts: drift, duplicate_bone_slot_verts: dup, unmapped_bone_slot_verts: unmV, unmapped_bone_ids: Array.from(unm).sort(function (x, y) { return x - y; }).slice(0, 32) }
+    });
+
+    /* 그룹 목록 */
+    var gm = new Map(), zall = new Float64Array(n), yall = new Float64Array(n);
+    for (i = 0; i < n; i++) {
+      yall[i] = P[i * 3 + 1]; zall[i] = P[i * 3 + 2];
+      for (k = 0; k < 4; k++) {
+        o = i * 4 + k; w = W[o];
+        if (I[o] < 0 || w <= 1e-4) continue;
+        var g = gm.get(I[o]);
+        if (!g) gm.set(I[o], g = { id: I[o], w: 0, max: 0, verts: 0, x: 0, y: 0, z: 0, z0: Infinity, z1: -Infinity });
+        g.w += w; g.verts++; g.max = Math.max(g.max, w); g.x += w * P[i * 3]; g.y += w * yall[i]; g.z += w * zall[i]; g.z0 = Math.min(g.z0, zall[i]); g.z1 = Math.max(g.z1, zall[i]);
+      }
+    }
+    var z05 = pctl(zall, 0.5), z995 = pctl(zall, 99.5);
+    var B = z05 < 0.30 ? { base: z05, H: Math.max(z995 - z05, 1.62) } : { base: 0, H: Math.max(z995 < 1.52 ? z995 / 0.90 : z995, 1.62) };
+    B.ymed = pctl(yall, 50);
+    A.groups = Array.from(gm.values()).map(function (g) {
+      var cx = g.x / g.w, cy = g.y / g.w, cz = g.z / g.w, nm = pal ? pal.map.get(g.id) : null;
+      return { id: g.id, name: nm || null, cat: nm ? classifyBone(nm) : null, side: nm ? boneSide(nm) : (Math.abs(cx) < 0.015 ? 'C' : (cx > 0 ? 'L' : 'R')), role: estimateRole(cx, cy, cz, B),
+        weight_sum: rd(g.w, 3), max_weight: rd(g.max), vertex_count: g.verts, centroid_m: [rd(cx), rd(cy), rd(cz)], z_range_m: [rd(g.z0), rd(g.z1)] };
+    }).sort(function (x, y) { return y.weight_sum - x.weight_sum; });
+    A.landmarks = { z_min: rd(z05), z_max: rd(z995) };
+    A.fourBone = new Uint8Array(n);
+    for (i = 0; i < n; i++) for (k = 0; k < 4; k++) if (I[i * 4 + k] >= 0 && W[i * 4 + k] > 1e-4) A.fourBone[i]++;
+
+    function flagEdges(e) { A.badEdges = e; e.forEach(function (v) { A.flags[v] |= FLAG.L1; }); }
+    function flagColor(m) {
+      if (A.col) for (var i = 0; i < n; i++) if (m[i]) {
+        var g = A.col[i * 4 + 1];
+        /* 128이 sRGB로 잘못 바뀐 값(188, 55 부근)만 결함. 255는 공식 순정 손에도 있어 제외 */
+        if (A.col[i * 4] > 0 && (Math.abs(g - 188) <= 2 || Math.abs(g - 55) <= 2)) A.flags[i] |= FLAG.GAMMA;
+        if (A.col[i * 4 + 2] & 32) A.flags[i] |= FLAG.BIT5;
+      }
+    }
+    function fourCheck(id, region, title, m, th, code, note) {
+      var t = 0, c = 0;
+      for (var i = 0; i < n; i++) if (m[i]) { t++; if (A.fourBone[i] >= 4) c++; }
+      var p = 100 * c / t;
+      add(id, region, title, p < th ? WARN : PASS, '본 4개를 모두 쓰는 정점이 ' + p.toFixed(1) + '%입니다(참고 기준 ' + th + '%).' + (note || ''), { code: p < th ? code : null, metrics: { four_bone_pct: rd(p, 2), evaluated_verts: t }, view: 'bones4', key: p.toFixed(1) + '%' });
+    }
+    function edgeCheck(id, region, title, e, wn, fl, codes) {
+      if (!e) return add(id, region, title, NE, A.tris.length ? '비교할 엣지가 5개 미만입니다.' : '.ib 파일이 없어 엣지를 만들 수 없습니다.', { optional: !A.tris.length });
+      var st = fl !== null && e.gt_06_pct > fl ? FAIL : ((e.gt_06_pct > wn || (fl !== null && e.mean_l1 > TH.edge_l1_mean_warn)) ? WARN : PASS);
+      add(id, region, title, st, '길이 12mm로 보정한 L1이 0.6을 넘는 엣지가 ' + e.gt_06_pct.toFixed(2) + '%입니다(평균 ' + e.mean_l1.toFixed(3) + ', 보정 전 ' + e.raw_gt_06_pct.toFixed(1) + '%).', { code: st === FAIL ? codes[0] : (st === WARN ? codes[1] : null), metrics: e, view: 'defect', key: e.gt_06_pct.toFixed(2) + '%' });
+    }
+    function colorCheck(id, region, title, m) {
+      if (!A.col || count(m) < 5) return add(id, region, title, NE, A.col ? '검사할 정점이 부족합니다.' : 'Texcoord.buf가 없습니다.', { optional: !A.col });
+      var c = evalColor(A.col, m);
+      add(id, region, title, c.status, c.msg, { code: c.code, metrics: c.metrics, view: /COLOR_B/.test(c.code || '') ? 'colorB' : (/COLOR_A/.test(c.code || '') ? 'colorA' : 'colorG'), key: 'G ' + c.metrics.all.G_127_128_pct.toFixed(1) + '%' });
+    }
+    function finish() {
+      A.flagCounts = {};
+      Object.keys(FLAG).forEach(function (f) { var c = 0; for (var i = 0; i < n; i++) if (A.flags[i] & FLAG[f]) c++; A.flagCounts[f] = c; });
+      return A;
+    }
+    var bad = [], full = new Uint8Array(n).fill(1);
+
+    /* ===== 무팔레트: 이름이 필요 없는 항목만 검사 ===== */
+    if (!pal) {
+      A.rig = 'unknown'; A.rigEvidence = {}; A.overall = A.reason = 'INSPECT_ONLY_ESTIMATED';
+      for (i = 0; i < n; i++) { var zr = (zall[i] - B.base) / B.H; A.zone[i] = zr >= 0.84 ? 2 : (zr >= 0.59 || Math.abs(P[i * 3]) > 0.24 ? 1 : 3); }
+      var nt = ' 천과 머리카락을 가려내지 못한 값입니다.';
+      fourCheck('four_bone_density_all', 'whole', '4뼈 밀도(전체)', full, TH.upper_four_bone_warn_pct, 'LOW_FOUR_BONE', nt);
+      edgeCheck('edge_l1_all', 'whole', '엣지 L1(전체)', evalEdges(A, full, full, bad), TH.edge_l1_gt06_warn_pct, TH.edge_l1_gt06_fail_pct, ['EDGE_L1_DISCONTINUITY', 'EDGE_L1_ELEVATED']);
+      flagEdges(bad); flagColor(full);
+      colorCheck('vcolor_all', 'whole', 'COLOR.RGBA(전체)', full);
+      if (A.col) A.colorAll = evalColor(A.col, full).metrics;
+      [['upper', '쇄골·트위스트·좌우 오염'], ['neck', '목 테두리·COLOR.A·얼굴 간격'], ['lower', 'FixN·Pelvis·RouTui·Spine·좌우 오염']].forEach(function (r) {
+        A.regions[r[0]] = NE; add(r[0] + '_named_checks', r[0], r[1], NE, '본 이름이 있어야 검사할 수 있습니다. palette_to_bone.json을 추가하세요.');
+      });
+      return finish();
+    }
+
+    /* ===== 팔레트 모드 ===== */
+    var rig = detectRig(pal.map), pc = rig.cats;
+    A.rig = rig.gen; A.rigEvidence = rig.evidence; A.paletteMeta = pal.meta;
+    if (pal.meta.target_blend_sha256) {
+      if (pal.meta.target_blend_sha256 === A.hashes.blend_sha256) pal.meta.target_buffer_bound = true;
+      else add('palette_target_binding', 'common', '팔레트 대상 확인', FAIL, '이 팔레트는 다른 Blend.buf용입니다(해시 불일치).', { code: 'PALETTE_TARGET_BLEND_HASH_MISMATCH' });
+    }
+    var cid = {}, nCat = 0, slotC = new Uint8Array(n * 4), slotS = new Uint8Array(n * 4), lut = new Map();
+    var catId = function (c) { if (cid[c] === undefined) cid[c] = nCat++; return cid[c]; };
+    catId('Empty');
+    for (o = 0; o < n * 4; o++) {
+      if (I[o] < 0) continue;
+      var t = lut.get(I[o]);
+      if (!t) { var nm = pal.map.get(I[o]); t = nm ? [catId(classifyBone(nm)), { C: 0, L: 1, R: 2 }[boneSide(nm)]] : [catId('Other'), 0]; lut.set(I[o], t); }
+      slotC[o] = t[0]; slotS[o] = t[1];
+    }
+    function catW(set, sd) {
+      var h = new Uint8Array(nCat), r = new Float64Array(n);
+      set.forEach(function (c) { if (cid[c] !== undefined) h[cid[c]] = 1; });
+      for (var i = 0; i < n; i++) { var s = 0; for (var k = i * 4; k < i * 4 + 4; k++) if (h[slotC[k]] && (!sd || slotS[k] === sd)) s += W[k]; r[i] = s; }
+      return r;
+    }
+    var nb = catW(NONBODY), cloth = catW(['Cloth_Physics']), core = A.core = new Uint8Array(n);
+    for (i = 0; i < n; i++) core[i] = nb[i] < 0.25 ? 1 : 0;
+
+    /* 팔레트 위치 일관성: 다른 컴포넌트의 팔레트를 넣은 실수를 잡는다 */
+    function centroid(set, sd) {
+      var v = catW(set, sd), c = 0, s = 0, r = [0, 0, 0];
+      for (var i = 0; i < n; i++) if (core[i] && v[i] >= 0.25) { c++; s += v[i]; for (var k = 0; k < 3; k++) r[k] += v[i] * P[i * 3 + k]; }
+      return c < 5 ? null : r.map(function (x) { return x / s; });
+    }
+    var AN = {}, THG = ['Bip001_Thigh', 'Thigh_Twist01', 'Thigh_Twist02'], UPA = ['Bip001_UpperArm', 'UpArm_Twist01', 'UpArm_Twist02'], sf = [];
+    [['Head', ['Bip001_Head']], ['Neck', ['Bip001_Neck']], ['Spine2', ['Bip001_Spine2']], ['Pelvis', ['Bip001_Pelvis']], ['Thigh', THG], ['Calf', ['Bip001_Calf_Knee']]].forEach(function (x) { var c = centroid(x[1]); if (c) AN[x[0]] = c; });
+    [['Head', 'Spine2', -0.02], ['Neck', 'Pelvis', 0.05], ['Spine2', 'Pelvis', 0.03], ['Pelvis', 'Thigh', -0.02], ['Thigh', 'Calf', 0.03]].forEach(function (x) { if (AN[x[0]] && AN[x[1]] && AN[x[0]][2] - AN[x[1]][2] < x[2]) sf.push(x[0] + '가 ' + x[1] + '보다 아래에 있습니다.'); });
+    [['UpperArm', UPA], ['Thigh', THG]].forEach(function (x) { var l = centroid(x[1], 1), r = centroid(x[1], 2); if (l && l[0] < -0.02) sf.push('L ' + x[0] + '가 오른쪽에 있습니다.'); if (r && r[0] > 0.02) sf.push('R ' + x[0] + '가 왼쪽에 있습니다.'); });
+    var an = Object.keys(AN).length;
+    add('palette_spatial_sanity', 'common', '팔레트 위치 일관성', sf.length ? FAIL : (an ? PASS : NE), sf.length ? sf.join(' ') + ' 다른 캐릭터나 컴포넌트의 팔레트일 수 있습니다.' : (an ? '본 이름과 실제 위치가 기준점 ' + an + '곳에서 맞습니다.' : '비교할 기준 본이 부족합니다.'), { code: sf.length ? 'PALETTE_SPATIAL_MISMATCH' : null, optional: true });
+
+    if (['wwmi_external', 'mixed_unsupported', 'unknown'].indexOf(A.rig) >= 0) {
+      A.overall = 'UNSUPPORTED_RIG'; A.reason = 'UNSUPPORTED_RIG_' + A.rig.toUpperCase();
+      for (i = 0; i < n; i++) A.zone[i] = cloth[i] >= 0.25 ? 4 : 0;
+      if (A.col && count(core)) A.colorAll = evalColor(A.col, core).metrics;
+      return finish();
+    }
+
+    /* 해부학 구역 */
+    var lowW = catW(LOWER), upW = catW(UPPER), upSp = catW(UPPER.concat(['Bip001_Spine'])), armW = catW(ARM_SHOULDER), nkW = catW(['Bip001_Neck']), hdW = catW(['Bip001_Head']), hairW = catW(['Hair_Physics']);
+    var ax = new Float64Array(n), nAnchor = 0, az = [], hc = 0, nkN = 0;
+    for (i = 0; i < n; i++) {
+      ax[i] = Math.abs(P[i * 3]);
+      if (core[i] && lowW[i] >= 0.25) { nAnchor++; az.push(zall[i]); }
+      if (hairW[i] >= 0.25) hc++;
+      if (core[i] && nkW[i] >= 0.25) nkN++;
+    }
+    var elig = A.rig !== 'zzz_upper_only' && nAnchor >= 10, hairFrac = hc / n;
+    var zp = AN.Pelvis ? AN.Pelvis[2] : (elig ? pctl(az, 85) : 0.90), skin = new Uint8Array(n), by = [], bx = [];
+    for (i = 0; i < n; i++) {
+      if (elig && core[i] && !(lowW[i] < 0.05 && upSp[i] >= 0.85)) skin[i] = 1;
+      if (core[i] && lowW[i] >= 0.25 && zall[i] >= zp - 0.12 && zall[i] <= zp + 0.08 && ax[i] < 0.22) { by.push(yall[i]); bx.push(ax[i]); }
+    }
+    var yc = by.length >= 10 ? 0.5 * (pctl(by, 5) + pctl(by, 95)) : B.ymed, xh = by.length >= 10 ? Math.min(Math.max(pctl(bx, 92), 0.10), 0.23) : 0.15, zc = zp - 0.085, st, q, zz;
+    if (elig) for (st = zp - 0.145, q = Math.ceil((zp - 0.030 - st) / 0.004), k = 0; k < q; k++) {
+      zz = st + k * 0.004;
+      var c0 = 0, c1 = 0;
+      for (i = 0; i < n; i++) if (skin[i] && zall[i] >= zz && zall[i] < zz + 0.032) {
+        var dy = Math.abs(yall[i] - yc);
+        if (zall[i] < zz + 0.012) { if (ax[i] < 0.014 && dy < 0.045) c0++; } else if (ax[i] < 0.018 && dy < 0.055) c1++;
+      }
+      if (c0 >= 2 && c1 >= 6) { zc = zz; break; }
+    }
+    var zb = zc + 0.068, bs = [];
+    for (i = 0; i < n; i++) if (skin[i] && zall[i] >= zc + 0.020 && zall[i] <= zc + 0.130 && ax[i] >= 0.025 && ax[i] <= 0.115 && yall[i] > yc + 0.025 && yall[i] < yc + 0.185) bs.push(i);
+    if (bs.length > 30) {
+      var top = -Infinity, tz = 0;
+      for (st = zc + 0.020, q = Math.ceil((zc + 0.125 - st) / 0.005), k = 0; k < q; k++) {
+        zz = st + k * 0.005;
+        var ys = [];
+        for (i = 0; i < bs.length; i++) if (zall[bs[i]] >= zz && zall[bs[i]] < zz + 0.010) ys.push(yall[bs[i]]);
+        var yv = ys.length >= 5 ? pctl(ys, 85) : -1;
+        if (yv > top) { top = yv; tz = zz; }
+      }
+      if (top > -0.5) zb = tz + 0.005;
+    }
+    var Zn = {}, low = new Uint8Array(n), up = new Uint8Array(n), lat = new Uint8Array(n), zsp = AN.Spine2 ? AN.Spine2[2] : zp + 0.24, znk = AN.Neck ? AN.Neck[2] : zsp + 0.19;
+    ZONES9.forEach(function (z) { Zn[z] = new Uint8Array(n); });
+    for (i = 0; i < n; i++) {
+      var x = ax[i], y = yall[i], z = zall[i];
+      if (skin[i]) {
+        var lx = x <= xh + 0.04, ly = y >= yc - 0.18 && y <= yc + 0.22, H = [
+          z >= zc + 0.005 && z <= zc + 0.125 && x <= 0.11 && y < yc - 0.015 && ly,
+          z >= zc - 0.030 && z <= zc + 0.030 && x <= 0.065 && y >= yc - 0.075 && y <= yc + 0.060,
+          z >= zc - 0.025 && z <= zc + 0.120 && x < 0.005 && y < yc + 0.020 && ly,
+          z >= zb + 0.035 && z <= zb + 0.120 && x >= 0.015 && x <= xh * 0.92 && y > yc + 0.020 && ly,
+          z >= zc + 0.025 && z <= zb + 0.045 && x >= 0.020 && x <= xh * 0.90 && y > yc + 0.030 && ly,
+          z >= zc - 0.025 && z <= zc + 0.028 && x >= 0.020 && x <= xh * 0.85 && y > yc + 0.020 && ly,
+          z >= zc + 0.005 && z <= zb + 0.075 && x < 0.020 && y > yc + 0.015 && ly,
+          z >= zc - 0.010 && z <= zb + 0.075 && x >= xh * 0.72 && lx && y >= yc - 0.065 && y <= yc + 0.065,
+          z >= zc - 0.180 && z <= zc - 0.025 && lx && ly];
+        for (k = 0; k < 9; k++) if (H[k]) { Zn[ZONES9[k]][i] = 1; low[i] = 1; }
+      }
+      if (core[i] && upW[i] >= 0.40 && z <= znk + 0.05) { up[i] = 1; if (x > 0.045 && armW[i] >= 0.25) lat[i] = 1; }
+    }
+    var nUp = count(up), nLow = count(low), NK = { col: new Uint8Array(n), rim: new Uint8Array(n), method: 'pure_hair_or_no_neck', cands: [] };
+    if (!(hairFrac >= 0.45 && nUp < 10) && nkN >= 5) {
+      if (A.tris.length) {
+        var tw = new Float64Array(n);
+        for (i = 0; i < n; i++) tw[i] = upSp[i] + lowW[i];
+        NK = primaryNeck(P, n, A.tris, core, nkW, hdW, tw, hairFrac, nUp);
+      } else {
+        /* IB가 없으면 높이로만 테두리를 추정한다 */
+        var nz = [], cz = [], cn = 0;
+        for (i = 0; i < n; i++) if (core[i] && nkW[i] >= 0.25) nz.push(zall[i]);
+        var n2 = pctl(nz, 2), n98 = pctl(nz, 98);
+        for (i = 0; i < n; i++) if (core[i] && ax[i] <= 0.115 && Math.abs(yall[i] - AN.Neck[1]) <= 0.125 && zall[i] >= n2 - 0.040 && zall[i] <= n98 + 0.180 && nkW[i] + hdW[i] >= 0.25) { NK.col[i] = 1; cz.push(zall[i]); if (nkW[i] >= 0.25) cn++; }
+        if (cn >= 5 && pctl(cz, 100) - pctl(cz, 0) >= 0.030) { var zt = pctl(cz, 98); for (i = 0; i < n; i++) if (NK.col[i] && zall[i] >= zt - 0.015) NK.rim[i] = 1; NK.method = 'no_ib_height_fallback'; }
+        else { NK.col.fill(0); NK.method = 'no_ib_neck_col_too_short'; }
+      }
+    }
+    var rim = A.rim = NK.rim, nRim = count(rim);
+    A.neckCol = NK.col; A.zones9 = Zn; A.upper = up; A.lower = low;
+    A.landmarks = { z_min: rd(z05), z_max: rd(z995), z_pelvis: rd(zp), z_crotch: rd(zc), z_butt_peak: rd(zb), z_spine2: rd(zsp), z_neck: rd(znk), y_center: rd(yc), x_hip: rd(xh) };
+    /* 구역 히트맵: 천 > 목 > 상체/하체 중 비중이 큰 쪽 */
+    for (i = 0; i < n; i++) A.zone[i] = cloth[i] >= 0.25 ? 4 : (!core[i] ? 0 : (NK.col[i] || nkW[i] + hdW[i] >= 0.5 ? 2 : (Math.max(upSp[i], lowW[i]) > 0.1 ? (upSp[i] >= lowW[i] ? 1 : 3) : (elig && zall[i] < zc ? 3 : 0))));
+    A.coverage = { total_vertices: A.nTotal, evaluated_vertex_count: n, draw_range_applied: A.sub, body_core_vertices: count(core), upper_core_vertices: nUp, neck_col_vertices: count(NK.col), neck_rim_vertices: nRim, lower_anchor_vertices: nAnchor, lower_core_vertices: nLow, lower_zone_counts: {} };
+    ZONES9.forEach(function (z) { A.coverage.lower_zone_counts[z] = count(Zn[z]); });
+
+    function lrCheck(id, region, title, m, codes) {
+      var nt = 0, bl = 0;
+      for (var i = 0; i < n; i++) if (m[i] && ax[i] > 0.008) {
+        var opp = P[i * 3] > 0 ? 2 : 1, s = 0;
+        for (var k = i * 4; k < i * 4 + 4; k++) if (slotS[k] === opp) s += W[k];
+        nt++; if (s >= 0.01) { bl++; A.flags[i] |= FLAG.LR; }
+      }
+      if (nt < 10) return add(id, region, title, NE, '|X|>8mm 정점이 ' + nt + '개뿐입니다.');
+      var p = 100 * bl / nt, f = p > TH.lr_bleed_fail_pct, w = p > TH.lr_bleed_warn_pct;
+      add(id, region, title, f ? FAIL : (w ? WARN : PASS), '|X|>8mm에서 반대쪽 본이 1% 이상 섞인 정점이 ' + bl + '개(' + p.toFixed(2) + '%)입니다.', { code: f ? codes[0] : (w ? codes[1] : null), metrics: { bleed_pct: rd(p), evaluated_verts: nt, bleed_verts: bl }, view: 'defect', key: p.toFixed(2) + '%' });
+    }
+    function closeRegion(r) {
+      var c = checks.filter(function (c) { return c.region === r; }), has = function (s) { return c.some(function (x) { return x.status === s; }); };
+      var miss = c.some(function (x) { return x.status === NE && !x.optional; });
+      A.regions[r] = has(FAIL) ? FAIL : (c.every(function (x) { return x.status === NE; }) ? NE : (has(INC) || miss ? INC : (has(WARN) ? WARN : PASS)));
+    }
+
+    /* A. 상체 */
+    if (nUp < 10) { add('upper_body', 'upper', '상체 검사', NE, '이 컴포넌트에는 상체 정점이 ' + nUp + '개뿐입니다.'); A.regions.upper = NE; }
+    else {
+      var keep = function (id, title, set, th, codes, none) {
+        if (!set.some(function (c) { return pc.has(c); })) return add(id, 'upper', title, NE, none, { optional: true });
+        var v = catW(set), p = 100 * meanOver(v, up);
+        var side = function (sg) { var m = new Uint8Array(n); for (var i = 0; i < n; i++) if (lat[i] && P[i * 3] * sg > 0.045) m[i] = 1; return count(m) >= 5 ? 100 * meanOver(v, m) : null; };
+        var l = side(1), r = side(-1), lo = p < th, as = !lo && ((l !== null && l < th) || (r !== null && r < th)), f = function (x) { return x === null ? '표본 부족' : x.toFixed(2) + '%'; };
+        add(id, 'upper', title, lo || as ? WARN : PASS, '상체 평균 ' + p.toFixed(2) + '%, 왼쪽 ' + f(l) + ', 오른쪽 ' + f(r) + '입니다.' + (lo ? ' 보조본이 거의 남아 있지 않습니다.' : (as ? ' 한쪽만 거의 없습니다.' : '')), { code: lo ? codes[0] : (as ? codes[1] : null), metrics: { mean_pct: rd(p), left_pct: rd(l), right_pct: rd(r) }, view: 'weight', bones: set, key: p.toFixed(2) + '%' });
+      };
+      keep('upper_clavicle_aux_preservation', '쇄골 보조본', ['Skn_Clavicle_A', 'Skn_Clavicle_B', 'Skn_Clavicle_C', 'Skn_Clavicle_Fix'], TH.upper_clavicle_aux_warn_pct, ['LOW_CLAVICLE_AUX', 'ASYMMETRIC_LOW_CLAVICLE_AUX'], '팔레트에 쇄골 보조본(Clavicle_A/B/C)이 없습니다.');
+      keep('upper_arm_twist_preservation', '팔 트위스트', ['UpArm_Twist01', 'UpArm_Twist02', 'UpArm_Fix_Legacy', 'ForeArm_Twist01', 'ForeArm_Twist02', 'ForeArm_Twist03Plus', 'ForeArm_Adv'], TH.upper_twist_warn_pct, ['LOW_ARM_TWIST', 'ASYMMETRIC_LOW_ARM_TWIST'], '팔레트에 팔 트위스트 본이 없습니다.');
+      lrCheck('upper_lr_cross_bleed', 'upper', '팔·어깨 좌우 오염', lat, ['UPPER_LR_BLEED_HIGH', 'UPPER_LR_BLEED_ELEVATED']);
+      fourCheck('upper_four_bone_density', 'upper', '4뼈 밀도', up, TH.upper_four_bone_warn_pct, 'LOW_UPPER_FOUR_BONE');
+      var hand = catW(['Bip001_Hand', 'Finger']), um2 = new Uint8Array(n), cm = new Uint8Array(n), unn = new Uint8Array(n);
+      for (i = 0; i < n; i++) { if (hand[i] < 0.25) { um2[i] = up[i]; cm[i] = core[i]; } if (up[i] && !NK.col[i]) unn[i] = 1; }
+      edgeCheck('upper_edge_l1_gradient', 'upper', '엣지 L1 급전환', evalEdges(A, um2, cm, bad), TH.upper_edge_l1_gt06_warn_pct, TH.upper_edge_l1_gt06_fail_pct, ['UPPER_EDGE_L1_DISCONTINUITY', 'UPPER_EDGE_L1_ELEVATED']);
+      colorCheck('upper_vcolor_hygiene', 'upper', 'COLOR.RGBA', unn);
+      closeRegion('upper');
+    }
+
+    /* B. 목과 얼굴 경계 */
+    if (nRim < 5) {
+      add('neck_rim_head_weight', 'neck', '테두리 Head 비중', NE, '목과 이어진 열린 테두리를 찾지 못했습니다. 목 이음매가 Hair나 Legs 컴포넌트에 있는 캐릭터도 있습니다.', { metrics: { rim_verts: nRim, rim_method: NK.method } });
+      add('neck_color_a_transition', 'neck', '테두리 COLOR.A', NE, '목 테두리를 찾지 못했습니다.');
+    } else {
+      var hp = 100 * meanOver(hdW, rim), hF = hp < TH.neck_rim_head_min_fail_pct, hW = hp < TH.neck_rim_head_min_warn_pct;
+      add('neck_rim_head_weight', 'neck', '테두리 Head 비중', hF ? FAIL : (hW ? WARN : PASS), '테두리 정점 ' + nRim + '개의 Bip001_Head 평균이 ' + hp.toFixed(1) + '%입니다(권장 100%).', { code: hF ? 'NECK_RIM_HEAD_MISMATCH' : (hW ? 'NECK_RIM_HEAD_PARTIAL' : null), metrics: { rim_verts: nRim, rim_head_pct: rd(hp, 2), rim_method: NK.method }, view: 'weight', bones: ['Bip001_Head'], key: hp.toFixed(1) + '%' });
+      if (!A.col) add('neck_color_a_transition', 'neck', '테두리 COLOR.A', NE, 'Texcoord.buf가 없습니다.', { optional: true });
+      else {
+        var g0 = 0, sm = 0;
+        for (i = 0; i < n; i++) if (rim[i]) { var av = A.col[i * 4 + 3]; sm += av; if (av) g0++; else A.flags[i] |= FLAG.NECK_A0; }
+        var gp = 100 * g0 / nRim, am = sm / nRim, ms = gp < TH.neck_rim_color_a_gt0_warn_pct, wk = !ms && am < TH.neck_rim_color_a_mean_warn;
+        add('neck_color_a_transition', 'neck', '테두리 COLOR.A', ms || wk ? WARN : PASS, '테두리에서 COLOR.A>0이 ' + gp.toFixed(1) + '%, 평균 ' + am.toFixed(0) + '입니다.' + (ms ? ' 얼굴과 목 색이 끊길 수 있습니다.' : (wk ? ' 전환 마스크가 약합니다.' : '')), { code: ms ? 'MISSING_NECK_COLOR_A_MASK' : (wk ? 'WEAK_NECK_COLOR_A_STRENGTH' : null), metrics: { rim_verts: nRim, rim_A_gt0_pct: rd(gp, 2), rim_A_mean: rd(am, 2) }, view: 'colorA', key: 'A>0 ' + gp.toFixed(1) + '%' });
+      }
+    }
+    if (!A.face) add('face_body_seam_weld', 'neck', '얼굴과 3D 간격', NE, 'FacePosition.buf를 넣으면 실제 간격을 잽니다.', { optional: true });
+    else if (!A.tris.length) add('face_body_seam_weld', 'neck', '얼굴과 3D 간격', NE, '몸의 .ib가 있어야 목 테두리를 확정할 수 있습니다.');
+    else {
+      var fr;
+      if (NK.cands.length <= 1) fr = nRim < 5 ? { status: FAIL, code: 'NO_BODY_NECK_RIM_FOR_FACE_WELD', msg: '얼굴과 비교할 목 테두리가 몸에 없습니다.', metrics: { body_rim_verts: nRim } } : evalFace(A, A.face, rim, NK.weld);
+      else {
+        var ev = NK.cands.map(function (c) { return evalFace(A, A.face, c.rim, NK.weld); }), fe = ev.filter(function (r) { return r.facing >= 5; });
+        var okS = fe.some(function (r) { return r.status === PASS || r.status === WARN; }), ngS = fe.some(function (r) { return r.status === FAIL || r.status === INC; });
+        fr = !fe.length ? ev[0] : (fe.length > 1 && okS && ngS ? { status: INC, code: 'AMBIGUOUS_MULTIPLE_NECK_CANDIDATES', msg: '목 테두리 후보 ' + fe.length + '개의 결과가 갈립니다. 초커가 있다면 draw_range로 빼고 다시 보세요.', metrics: { neck_candidates_facing: fe.length } } : fe[0]);
+      }
+      add('face_body_seam_weld', 'neck', '얼굴과 3D 간격', fr.status, fr.msg, { code: fr.code, metrics: fr.metrics, view: 'defect', key: fr.metrics.gap_p95_mm !== undefined ? fr.metrics.gap_p95_mm.toFixed(2) + 'mm' : null });
+    }
+    if (nRim < 5) add('neck_edge_l1_gradient', 'neck', '엣지 L1 급전환', NE, '목 테두리를 찾지 못했습니다.', { optional: true });
+    else edgeCheck('neck_edge_l1_gradient', 'neck', '엣지 L1 급전환', evalEdges(A, NK.col, core, null), TH.neck_edge_l1_gt06_warn_pct, null, [null, 'NECK_EDGE_L1_ELEVATED']);
+    closeRegion('neck');
+
+    /* C. 하체 */
+    var modern = A.rig === 'skn_pelvis_modern', fxW = catW(['Pelvis_FixN']), fxN = 0;
+    for (i = 0; i < n; i++) if (core[i] && fxW[i] > 1e-6) { fxN++; A.flags[i] |= FLAG.FIXN; }
+    if (!elig || nLow < 10) {
+      if (fxN) add('tier1_pelvis_fixn', 'lower', 'Pelvis_FixN', FAIL, '이 본을 쓰는 몸 정점이 ' + fxN + '개입니다.', { code: 'TIER1_PELVIS_FIXN_PRESENT', view: 'defect', metrics: { pelvis_fixn_body_core_verts: fxN }, key: fxN + '개' });
+      add('lower_body', 'lower', '하체 검사', NE, '이 컴포넌트에는 하체 정점이 부족합니다(' + nLow + '개).');
+      A.regions.lower = fxN ? FAIL : NE;
+    } else {
+      var zoneMean = function (z, set) { return [count(Zn[z]), 100 * meanOver(catW(set), Zn[z])]; };
+      if (!modern) add('modern_pelvis_rules', 'lower', '신형 골반 규칙', NE, '구형 골격이라 FixN·Pelvis_01·Pelvis_04·RouTui 규칙을 적용하지 않습니다.', { optional: true });
+      else {
+        if (!pc.has('Pelvis_FixN')) add('tier1_pelvis_fixn', 'lower', 'Pelvis_FixN', NE, '팔레트에 이 본이 없습니다.', { optional: true });
+        else add('tier1_pelvis_fixn', 'lower', 'Pelvis_FixN', fxN ? FAIL : PASS, fxN ? '항상 0.059배로 눌려 있는 본을 몸 정점 ' + fxN + '개가 쓰고 있습니다.' : '이 본을 쓰는 몸 정점이 없습니다.', { code: fxN ? 'TIER1_PELVIS_FIXN_PRESENT' : null, metrics: { pelvis_fixn_body_core_verts: fxN }, view: 'defect', key: fxN + '개' });
+        var pfW = catW(['Pelvis_Fix']), pfN = 0;
+        for (i = 0; i < n; i++) if (core[i] && pfW[i] > 1e-4) pfN++;
+        add('pelvis_fix_status', 'lower', 'Pelvis_Fix', pfN ? WARN : PASS, pfN ? '일부 동작에서만 눌리는 본을 정점 ' + pfN + '개가 쓰고 있습니다. 이드하리 실측 기준이므로 다른 캐릭터는 동작으로 확인하세요.' : '이 본을 쓰는 몸 정점이 없습니다.', { code: pfN ? 'TIER1_DYNAMIC_PELVIS_FIX_PRESENT' : null, metrics: { pelvis_fix_body_core_verts: pfN }, view: 'weight', bones: ['Pelvis_Fix'], key: pfN + '개' });
+        var p1 = zoneMean('CROTCH_FRONT', ['Pelvis_01']), p1W = catW(['Pelvis_01']);
+        for (i = 0; i < n; i++) if (Zn.CROTCH_FRONT[i] && 100 * p1W[i] > TH.crotch_front_pelvis01_warn_pct) A.flags[i] |= FLAG.P01;
+        if (!pc.has('Pelvis_01')) add('tier1_pelvis_01', 'lower', '고간 앞 Pelvis_01', NE, '팔레트에 이 본이 없습니다.', { optional: true });
+        else if (p1[0] < 5) add('tier1_pelvis_01', 'lower', '고간 앞 Pelvis_01', NE, '고간 앞 정점이 ' + p1[0] + '개뿐입니다.');
+        else {
+          var p1w = p1[1] > TH.crotch_front_pelvis01_warn_pct;
+          add('tier1_pelvis_01', 'lower', '고간 앞 Pelvis_01', p1w ? WARN : PASS, '고간 앞 평균 ' + p1[1].toFixed(1) + '%입니다(참고 기준 10%).' + (p1w ? ' 공식 순정 신형도 평균 31.6%라 이 값만으로 결함은 아닙니다. 패임이 보일 때 후보 B와 비교하세요.' : ''), { code: p1w ? 'TIER1_PELVIS_01_ELEVATED' : null, metrics: { crotch_front_pct: rd(p1[1]), zone_verts: p1[0] }, view: 'defect', key: p1[1].toFixed(1) + '%' });
+        }
+        var p4 = zoneMean('BUTT_MID', ['Pelvis_04']);
+        if (!pc.has('Pelvis_04')) add('tier2_pelvis_04_volume', 'lower', '엉덩이 Pelvis_04', NE, '팔레트에 이 본이 없습니다.', { optional: true });
+        else if (p4[0] < 5) add('tier2_pelvis_04_volume', 'lower', '엉덩이 Pelvis_04', NE, '엉덩이 중앙 정점이 ' + p4[0] + '개뿐입니다.');
+        else {
+          var f4 = p4[1] < TH.butt_mid_pelvis04_fail_pct, w4 = p4[1] < TH.butt_mid_pelvis04_warn_pct;
+          add('tier2_pelvis_04_volume', 'lower', '엉덩이 Pelvis_04', f4 ? FAIL : (w4 ? WARN : PASS), '엉덩이 중앙 평균 ' + p4[1].toFixed(1) + '%입니다.' + (w4 ? ' 볼륨을 지키는 본이라 남겨야 합니다.' : ''), { code: f4 ? 'MISSING_PELVIS_04_VOLUME' : (w4 ? 'LOW_PELVIS_04_VOLUME' : null), metrics: { butt_mid_pelvis04_pct: rd(p4[1]), zone_verts: p4[0] }, view: 'weight', bones: ['Pelvis_04'], key: p4[1].toFixed(1) + '%' });
+        }
+        var rs = zoneMean('BUTT_FOLD', ['Thigh_RouTui', 'Thigh_Shake']);
+        if (!pc.has('Thigh_RouTui') && !pc.has('Thigh_Shake')) add('tier4_routui_shake_volume', 'lower', '엉밑 RouTui·Shake', NE, '팔레트에 이 본이 없습니다.', { optional: true });
+        else if (rs[0] < 5) add('tier4_routui_shake_volume', 'lower', '엉밑 RouTui·Shake', NE, '엉밑선 정점이 ' + rs[0] + '개뿐입니다.');
+        else {
+          var rw = rs[1] < TH.butt_fold_routui_shake_warn_pct;
+          add('tier4_routui_shake_volume', 'lower', '엉밑 RouTui·Shake', rw ? WARN : PASS, '엉밑선 평균 ' + rs[1].toFixed(1) + '%입니다.' + (rw ? ' 지우면 안 되는 본입니다.' : ''), { code: rw ? 'LOW_ROUTUI_SHAKE' : null, metrics: { combined_pct: rd(rs[1]), zone_verts: rs[0] }, view: 'weight', bones: ['Thigh_RouTui', 'Thigh_Shake'], key: rs[1].toFixed(1) + '%' });
+        }
+      }
+      var SP = ['Bip001_Spine', 'Bip001_Spine1', 'Bip001_Spine2'], spW = catW(SP), sF = [], sW = [], sC = 0, sM = {}, mxs = 0;
+      [['CROTCH_FRONT', TH.spine_crotch_front_warn_pct, TH.spine_crotch_front_fail_pct, '고간 앞'], ['CROTCH_MIDLINE', TH.spine_crotch_midline_warn_pct, TH.spine_crotch_midline_fail_pct, '고간 중앙선'], ['BUTT_MID', null, TH.spine_butt_mid_fail_pct, '엉덩이 중앙'], ['BUTT_UPPER', TH.spine_butt_upper_warn_pct, null, '엉덩이 위']].forEach(function (z) {
+        var c = count(Zn[z[0]]);
+        if (c < 5) { sM[z[0]] = { verts: c, spine_pct: null }; return; }
+        var v = 100 * meanOver(spW, Zn[z[0]]);
+        sC++; mxs = Math.max(mxs, v); sM[z[0]] = { verts: c, spine_pct: rd(v) };
+        if (z[2] !== null && v > z[2]) sF.push(z[3] + ' ' + v.toFixed(1) + '%'); else if (z[1] !== null && v > z[1]) sW.push(z[3] + ' ' + v.toFixed(1) + '%');
+      });
+      if (!sC) add('spine_lower_bleed', 'lower', 'Spine 침투', NE, '검사할 구역의 정점이 부족합니다.', { metrics: { zones: sM } });
+      else add('spine_lower_bleed', 'lower', 'Spine 침투', sF.length ? FAIL : (sW.length ? WARN : PASS), sF.length || sW.length ? '척추 본 비중이 높은 곳: ' + sF.concat(sW).join(', ') + '.' : '척추 본이 하체로 넘어오지 않았습니다.', { code: sF.length ? 'SPINE_OVERBLEED' : (sW.length ? 'SPINE_ELEVATED' : null), metrics: { zones: sM }, view: 'weight', bones: SP, key: '최대 ' + mxs.toFixed(1) + '%' });
+      lrCheck('lr_cross_bleed', 'lower', '좌우 오염', low, ['LR_CROSS_BLEED_HIGH', 'LR_CROSS_BLEED_ELEVATED']);
+      fourCheck('four_bone_density', 'lower', '4뼈 밀도', low, TH.four_bone_warn_pct, 'LOW_LOWER_FOUR_BONE');
+      edgeCheck('edge_l1_gradient', 'lower', '엣지 L1 급전환', evalEdges(A, low, core, bad), TH.edge_l1_gt06_warn_pct, TH.edge_l1_gt06_fail_pct, ['SEVERE_LOWER_EDGE_L1', 'ELEVATED_LOWER_EDGE_L1']);
+      colorCheck('vcolor_lower_hygiene', 'lower', 'COLOR.RGBA', low);
+      closeRegion('lower');
+    }
+    flagEdges(bad);
+    if (A.col) {
+      var body = new Uint8Array(n);
+      for (i = 0; i < n; i++) body[i] = up[i] || low[i] || NK.col[i] ? 1 : 0;
+      flagColor(body);
+      if (count(body)) A.colorAll = evalColor(A.col, body).metrics;
+    }
+    A.incomplete = Object.keys(A.regions).filter(function (r) { return A.regions[r] === NE || A.regions[r] === INC; });
+    var any = function (s) { return checks.some(function (c) { return c.status === s; }); };
+    if (any(FAIL)) { A.overall = FAIL; A.reason = 'AUDIT_CHECKS_FAILED'; }
+    else if (A.incomplete.length) { A.overall = INC; A.reason = 'REQUESTED_SCOPE_INCOMPLETE'; }
+    else if (any(WARN)) { A.overall = WARN; A.reason = 'PASSED_WITH_WARNINGS'; }
+    else { A.overall = PASS; A.reason = 'ALL_REQUESTED_CHECKS_PASSED'; }
+    return finish();
+  }
+
+  function report(A, files) {
+    var ch = {};
+    A.checks.forEach(function (c) { ch[c.id] = { status: c.status, code: c.code, summary: c.summary, metrics: c.metrics, optional: c.optional }; });
+    return {
+      tool: 'zzz-full-body-port/inspector.html', ruleset_version: RULESET, mode: A.mode, scope: 'full', overall_status: A.overall, reason_code: A.reason, read_only: true,
+      input_files: files || {}, input_hashes: A.hashes,
+      runtime_config: { unit_scale_used: A.unit, axis_flip: FLIP, tex_stride_used: A.texStride, ib_format_used: A.ib ? A.ib.format : null, draw_range: A.ib ? A.ib.draw_range : null },
+      palette_verification: A.paletteMeta || null, rig_generation: A.rig, rig_evidence: A.rigEvidence, region_status: A.regions,
+      coverage: A.coverage || { total_vertices: A.nTotal, evaluated_vertex_count: A.n }, landmarks: A.landmarks, checks: ch, issues: A.issues, warnings: A.warnings, defect_vertex_counts: A.flagCounts, groups: A.groups,
+      notes: ['오프라인 버퍼 진단 결과입니다. 인게임 확인이 필요합니다.', '비공식 팬 분석 도구입니다. Kanou Sakura 및 HoYoverse와 무관합니다.'].concat(A.mode === 'inspect_groups' ? ['팔레트가 없어 본 역할은 위치로 추정한 값입니다.'] : [])
+    };
+  }
+
+  return { analyze: analyze, report: report, classifyBone: classifyBone, boneSide: boneSide, sha256: sha256, FLAG: FLAG, TH: TH, RULESET: RULESET, ZONES9: ZONES9 };
+})();
+</script>
+<script id="demo">
+'use strict';
+/* 샘플 바디: 게임 에셋 없이 수식으로만 만든 저폴리 전신 + 의도적 결함 5종. 실제 파일과 같은 바이트 배열로 내보낸다. */
+var ZZZDemo = (function () {
+  var BONES = ['Bip001 Pelvis', 'Skn_L_Pelvis_01', 'Skn_R_Pelvis_01', 'Skn_L_Pelvis_04', 'Skn_R_Pelvis_04', 'Bip001 L Thigh', 'Bip001 R Thigh', 'Skn_L_RouTui', 'Skn_R_RouTui',
+    'Skn_L_Thigh_Twist01', 'Skn_R_Thigh_Twist01', 'Bip001 L Calf', 'Bip001 R Calf', 'Bip001 L Foot', 'Bip001 R Foot', 'Bip001 Spine', 'Bip001 Spine1', 'Bip001 Spine2', 'Skn_L_Chest', 'Skn_R_Chest',
+    'Bip001 L Clavicle', 'Bip001 R Clavicle', 'Skn_L_Clavicle_A', 'Skn_R_Clavicle_A', 'Bip001 L UpperArm', 'Bip001 R UpperArm', 'Skn_L_UpArm_Twist01', 'Skn_R_UpArm_Twist01',
+    'Bip001 L Forearm', 'Bip001 R Forearm', 'Skn_L_ForeArm_Twist01', 'Skn_R_ForeArm_Twist01', 'Bip001 L Hand', 'Bip001 R Hand', 'Bip001 Neck', 'Bip001 Head', 'Skn_L_Pelvis_FixN', 'Skn_R_Pelvis_FixN'];
+  var id = {}; BONES.forEach(function (b, i) { id[b] = i; });
+  var A48 = 48 * Math.PI / 180, S0 = [0.150, 0.008, 1.262], DIR = [Math.cos(A48), 0, -Math.sin(A48)], UP = [Math.sin(A48), 0, Math.cos(A48)];
+  function onArm(t) { return [S0[0] + DIR[0] * t, S0[1], S0[2] + DIR[2] * t]; }
+
+  /* [본, 시작점, 끝점, 퍼짐, 세기]. L/R은 좌우로 복제한다. */
+  var K = [
+    ['Bip001 Pelvis', [0, 0.01, 0.905], [0, 0.01, 0.890], 0.070, 1.35], ['Skn_#_Pelvis_01', [0.045, -0.065, 0.905], [0.05, -0.06, 0.87], 0.048, 1.1], ['Skn_#_Pelvis_04', [0.07, 0.10, 0.905], [0.07, 0.10, 0.905], 0.055, 1.0],
+    ['Bip001 # Thigh', [0.085, 0, 0.82], [0.080, 0, 0.55], 0.070, 1.0], ['Skn_#_RouTui', [0.075, 0.085, 0.82], [0.078, 0.075, 0.77], 0.050, 0.9], ['Skn_#_Thigh_Twist01', [0.084, 0, 0.70], [0.077, 0, 0.55], 0.060, 0.6],
+    ['Bip001 # Calf', [0.073, 0, 0.44], [0.071, 0.01, 0.12], 0.060, 1.0], ['Bip001 # Foot', [0.071, 0, 0.05], [0.072, -0.08, 0.02], 0.040, 1.0],
+    ['Bip001 Spine', [0, 0, 1.050], [0, 0, 1.050], 0.042, 1.0], ['Bip001 Spine1', [0, 0, 1.120], [0, 0, 1.120], 0.055, 1.0], ['Bip001 Spine2', [0, 0, 1.225], [0, 0, 1.225], 0.070, 1.1],
+    ['Skn_#_Chest', [0.062, -0.10, 1.178], [0.062, -0.10, 1.178], 0.040, 1.6], ['Bip001 # Clavicle', [0.05, 0, 1.30], [0.09, 0, 1.30], 0.040, 0.9], ['Skn_#_Clavicle_A', [0.12, 0, 1.295], [0.12, 0, 1.295], 0.040, 0.8],
+    ['Bip001 # UpperArm', onArm(0.02), onArm(0.22), 0.050, 1.0], ['Skn_#_UpArm_Twist01', onArm(0.10), onArm(0.19), 0.045, 0.8], ['Bip001 # Forearm', onArm(0.26), onArm(0.42), 0.045, 1.0],
+    ['Skn_#_ForeArm_Twist01', onArm(0.33), onArm(0.42), 0.040, 0.8], ['Bip001 # Hand', onArm(0.47), onArm(0.60), 0.035, 1.2], ['Bip001 Neck', [0, 0.01, 1.352], [0, 0.01, 1.385], 0.028, 1.2], ['Bip001 Head', [0, 0, 1.46], [0, 0, 1.46], 0.035, 1.0]
+  ];
+  function segDist(p, a, b, s) {
+    var d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [p[0] * s - a[0], p[1] - a[1], p[2] - a[2]], l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+    var t = l ? Math.max(0, Math.min(1, (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / l)) : 0;
+    return Math.hypot(v[0] - d[0] * t, v[1] - d[1] * t, v[2] - d[2] * t);
+  }
+  function weigh(p, part) {
+    var L = [];
+    K.forEach(function (k) {
+      var arm = /Arm|Hand|Forearm/i.test(k[0]);
+      if (part === 'leg' && (arm || /Spine|Chest|Clav|Neck|Head/.test(k[0]))) return;
+      if (part === 'arm' && /Pelvis|Thigh|RouTui|Calf|Foot|Neck|Head|Chest/.test(k[0])) return;
+      (k[0].indexOf('#') < 0 ? [0] : [1, -1]).forEach(function (s) {
+        var side = s ? Math.max(0, Math.min(1, (p[0] * s + 0.008) / 0.040)) : 1, d = segDist(p, k[1], k[2], s || 1), w = side * k[4] * Math.exp(-0.5 * d * d / (k[3] * k[3]));
+        if (w > 1e-7) L.push([id[k[0].replace('#', s > 0 ? 'L' : 'R')], w]);
+      });
+    });
+    return L;
+  }
+
+  function build() {
+    var V = [], F = [], i, j, k, s;
+    function add(p, part, tag) { V.push({ p: p, part: part, tag: tag || '' }); return V.length - 1; }
+    function quad(a, b, c, d) { F.push([a, b, c], [a, c, d]); }
+    function band(lo, hi, flip) { for (var i = 0, n = lo.length; i < n; i++) { var j = (i + 1) % n; if (flip) quad(lo[j], lo[i], hi[i], hi[j]); else quad(lo[i], lo[j], hi[j], hi[i]); } }
+    var TH = [0, 20, 42, 66, 90, 114, 138, 160, 180];
+    var R = [[0.872, 0.158, 0.080, 0.104, 0.012], [0.905, 0.162, 0.084, 0.108, 0.010], [0.945, 0.151, 0.084, 0.096, 0.006], [0.990, 0.127, 0.078, 0.078, 0.002], [1.040, 0.107, 0.070, 0.065, 0], [1.092, 0.110, 0.071, 0.066, 0], [1.140, 0.121, 0.074, 0.070, 0],
+      [1.178, 0.128, 0.077, 0.074, 0], [1.215, 0.133, 0.075, 0.077, 0.002], [1.256, 0.140, 0.066, 0.076, 0.006], [1.297, 0.130, 0.050, 0.064, 0.010], [1.325, 0.080, 0.043, 0.052, 0.014], [1.348, 0.052, 0.042, 0.046, 0.012], [1.378, 0.045, 0.042, 0.042, 0.008], [1.405, 0.046, 0.047, 0.044, 0.006]];
+    var g = function (x, c, r) { return Math.exp(-Math.pow((x - c) / r, 2)); };
+    var T = R.map(function (r, ri) {
+      var row = [];
+      for (var c = 0; c < 16; c++) {
+        if (ri === 9 && (c === 4 || c === 12)) { row.push(-1); continue; }
+        var t = (c <= 8 ? TH[c] : -TH[16 - c]) * Math.PI / 180, x = r[1] * Math.sign(Math.sin(t)) * Math.pow(Math.abs(Math.sin(t)), 0.88), co = Math.cos(t), y = r[4] - co * (co > 0 ? r[2] : r[3]), z = r[0], X = Math.abs(x);
+        if (Math.abs(x) < 1e-9) x = 0;
+        if (co > 0.05) y -= 0.043 * g(X, 0.060, 0.050) * g(z, 1.172, 0.050);
+        else if (co < -0.05) y += 0.024 * g(X, 0.070, 0.050) * g(z, 0.888, 0.050) - 0.020 * g(X, 0, 0.020) * g(z, 0.890, 0.045);
+        if (ri === 14) z += 0.036 * (1 - co) / 2;
+        row.push(add([x, y, z], 'torso', ri === 14 ? 'rim' : ''));
+      }
+      return row;
+    });
+    for (i = 0; i < T.length - 1; i++) for (j = 0; j < 16; j++) { var q = [T[i][j], T[i][(j + 1) % 16], T[i + 1][(j + 1) % 16], T[i + 1][j]]; if (q.indexOf(-1) < 0) quad(q[0], q[1], q[2], q[3]); }
+    var crotch = [[0, 0.072, 0.846], [0, 0.020, 0.834], [0, -0.034, 0.843]].map(function (p) { return add(p, 'leg'); });
+    var LEG = [[0.833, 0.083, 0.012, 0.079, 0.093], [0.738, 0.084, 0.007, 0.077, 0.082], [0.726, 0.084, 0.007, 0.0765, 0.081], [0.650, 0.081, 0.004, 0.068, 0.073], [0.565, 0.077, 0.002, 0.057, 0.061], [0.475, 0.073, 0.001, 0.045, 0.048], [0.405, 0.072, 0.010, 0.044, 0.049],
+      [0.320, 0.072, 0.018, 0.047, 0.052], [0.200, 0.071, 0.018, 0.034, 0.038], [0.090, 0.070, 0.014, 0.025, 0.029], [0.046, 0.071, -0.014, 0.032, 0.064], [0.006, 0.072, -0.030, 0.036, 0.090]];
+    for (s = 1; s >= -1; s -= 2) {
+      var prev = [];
+      for (j = 0; j <= 8; j++) prev.push(T[0][s > 0 ? j : (16 - j) % 16]);
+      prev = prev.concat(crotch);
+      LEG.forEach(function (r) {
+        var row = [];
+        for (k = 0; k < 12; k++) { var a = (90 + (k - 4) * 30) * Math.PI / 180, x = r[1] + r[3] * Math.sin(a), y = r[2] - r[4] * Math.cos(a); if (r[0] > 0.8 && Math.cos(a) < 0) y += 0.014 * g(x, 0.075, 0.05); row.push(add([s * x, y, r[0]], 'leg', s > 0 && r[0] === 0.738 ? 'cutHi' : (s > 0 && r[0] === 0.726 ? 'cutLo' : ''))); }
+        band(row, prev, s < 0); prev = row;
+      });
+      var sole = add([s * 0.072, -0.030, 0.004], 'leg');
+      for (k = 0; k < 12; k++) { var b = (k + 1) % 12; F.push(s > 0 ? [prev[b], prev[k], sole] : [prev[k], prev[b], sole]); }
+      /* 팔: 어깨 구멍 8개 정점에서 시작 */
+      var m = function (c) { return s > 0 ? c : 16 - c; };
+      prev = [T[10][m(3)], T[10][m(4)], T[10][m(5)], T[9][m(5)], T[8][m(5)], T[8][m(4)], T[8][m(3)], T[9][m(3)]];
+      [[0.040, 0.044, 0.045], [0.100, 0.039, 0.041], [0.170, 0.035, 0.037], [0.235, 0.031, 0.032], [0.300, 0.032, 0.034], [0.385, 0.025, 0.028], [0.445, 0.020, 0.025], [0.505, 0.021, 0.037], [0.580, 0.016, 0.029]].forEach(function (r) {
+        var c = onArm(r[0]), row = [];
+        for (k = 0; k < 8; k++) { var a = (k - 1) * Math.PI / 4, u = r[1] * Math.cos(a); row.push(add([s * (c[0] + UP[0] * u), c[1] + r[2] * Math.sin(a), c[2] + UP[2] * u], 'arm')); }
+        band(prev, row, s < 0); prev = row;
+      });
+      var tp = onArm(0.600), tip = add([s * tp[0], tp[1], tp[2]], 'arm');
+      for (k = 0; k < 8; k++) { b = (k + 1) % 8; F.push(s > 0 ? [prev[k], prev[b], tip] : [prev[b], prev[k], tip]); }
+    }
+    var n = V.length, N = V.map(function () { return [0, 0, 0]; });
+    F.forEach(function (f) {
+      var a = V[f[0]].p, b = V[f[1]].p, c = V[f[2]].p, u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], x = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      f.forEach(function (i) { for (var k = 0; k < 3; k++) N[i][k] += x[k]; });
+    });
+    N = N.map(function (v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; });
+
+    /* 웨이트와 COLOR, 그리고 의도적 결함 */
+    var pos = new ArrayBuffer(n * 40), bl = new ArrayBuffer(n * 32), tx = new ArrayBuffer(n * 20), dp = new DataView(pos), db = new DataView(bl), ct = new Uint8Array(tx);
+    V.forEach(function (v, i) {
+      var p = v.p, w, r = 96, G = 128, a = 0;
+      if (v.tag === 'rim') w = [[id['Bip001 Head'], 1]];
+      else if (v.tag === 'cutHi') w = [[id['Bip001 L Thigh'], 0.94], [id['Skn_L_RouTui'], 0.06]];          /* 결함 5: L1 급전환(스타킹 절단선) */
+      else if (v.tag === 'cutLo') w = [[id['Skn_L_Thigh_Twist01'], 0.94], [id['Bip001 L Calf'], 0.06]];
+      else w = weigh(p, v.part);
+      w = w.sort(function (x, y) { return y[1] - x[1]; }).slice(0, 4);
+      if (v.part === 'leg' && p[0] < -0.02 && p[2] > 0.64 && p[1] < 0.045) w = w.slice(0, 3).concat([[id['Bip001 L Thigh'], 0.14 * w.reduce(function (t, x) { return t + x[1]; }, 0)]]); /* 결함 2: 좌우 오염 */
+      var sum = w.reduce(function (t, x) { return t + x[1]; }, 0);
+      if (v.part === 'arm' && p[0] < 0 || (v.part === 'torso' && p[0] < -0.01 && p[2] > 1.13 && p[2] < 1.33)) G = 188;  /* 결함 4: 감마 드리프트 */
+      if (v.part === 'torso' && p[2] > 1.34 && p[1] > 0.022) a = v.tag === 'rim' ? 255 : (p[2] > 1.37 ? 150 : 60);     /* 결함 3: 목 앞쪽 COLOR.A 누락 */
+      if (v.tag === 'rim' || (Math.abs(p[0]) < 0.001 && p[2] < 0.85 && v.part === 'leg')) r = 0;
+      if (v.part === 'arm') r = Math.round(96 - 40 * Math.max(0, Math.min(1, (Math.abs(p[0]) - 0.40) / 0.15)));
+      if (v.part === 'leg' && p[2] < 0.10) r = 72;
+      for (var k = 0; k < 3; k++) { dp.setFloat32(i * 40 + k * 4, k ? p[k] : -p[k], true); dp.setFloat32(i * 40 + 12 + k * 4, k ? N[i][k] : -N[i][k], true); }
+      dp.setFloat32(i * 40 + 24, 1, true); dp.setFloat32(i * 40 + 36, 1, true);
+      w.forEach(function (x, k) { db.setFloat32(i * 32 + k * 4, x[1] / sum, true); db.setUint32(i * 32 + 16 + k * 4, x[0], true); });
+      ct.set([r, G, 0, a], i * 20);
+    });
+    var ib = new Uint32Array(F.length * 3); F.forEach(function (f, i) { ib.set(f, i * 3); });
+
+    /* 얼굴 점군(귀 앞까지만 있는 가면 모양): 첫 고리는 목 테두리와 같은 위치 */
+    var fc = [], rim = T[14];
+    rim.forEach(function (v) { fc.push([V[v].p, N[v]]); });
+    [[1.425, 0.5], [1.452, 0.3], [1.485, 0.1], [1.522, 0], [1.560, 0], [1.592, 0]].forEach(function (r) {
+      var q = Math.sqrt(Math.max(0, 1 - Math.pow((r[0] - 1.505) / 0.113, 2)));
+      for (var c = 0; c < 20; c++) { var t = c * Math.PI / 10, z = r[0] + 0.036 * r[1] * (1 - Math.cos(t)), nx = Math.sin(t), ny = -Math.cos(t); if (0.004 + 0.090 * q * ny <= 0.050) fc.push([[0.076 * q * nx, 0.004 + 0.090 * q * ny, z], [nx, ny, 0]]); }
+    });
+    fc.push([[0, 0.004, 1.617], [0, 0, 1]]);
+    var fb = new ArrayBuffer(fc.length * 40), df = new DataView(fb);
+    fc.forEach(function (v, i) { for (var k = 0; k < 3; k++) { df.setFloat32(i * 40 + k * 4, k ? v[0][k] : -v[0][k], true); df.setFloat32(i * 40 + 12 + k * 4, k ? v[1][k] : -v[1][k], true); } });
+    var pal = {}; BONES.forEach(function (b, i) { pal[i] = b; });
+    return { position: pos, blend: bl, texcoord: tx, ib: ib.buffer, palette: JSON.stringify(pal), face: fb, verts: n, tris: F.length };
+  }
+  return { build: build };
+})();
+</script>
+<script id="app">
+'use strict';
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var FL = ZZZCore.FLAG, A = null, demo = false;
+  var files = {}, S = { mode: 'defect', sel: new Set(), selLabel: '', solid: true, wire: false, points: false, vert: -1, cycle: {} };
+
+  /* ========== 파일 ========== */
+  var SLOTS = [
+    ['position', 'Position.buf', '필수 · 정점당 40 B'], ['blend', 'Blend.buf', '필수 · 정점당 32 B'], ['texcoord', 'Texcoord.buf', '선택 · COLOR 검사에 필요'],
+    ['ib', '인덱스 버퍼 (.ib)', '선택 · 면과 엣지 검사에 필요'], ['palette', 'palette_to_bone.json', '선택 · 없으면 번호로 추정'], ['face', 'FacePosition.buf', '선택 · 목과 얼굴 간격']
+  ];
+  var pickSlot = null;
+  function guessSlot(name) {
+    var s = name.toLowerCase();
+    if (/\.json$/.test(s)) return /report|profile|layout/.test(s) ? null : 'palette';
+    if (/\.ib$/.test(s)) return 'ib';
+    if (!/\.buf$/.test(s)) return null;
+    if (/position/.test(s)) return /face/.test(s) ? 'face' : 'position';
+    if (/face/.test(s)) return null;
+    if (/blend/.test(s)) return 'blend';
+    if (/texcoord/.test(s)) return 'texcoord';
+    return null;
+  }
+  function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB'; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; }
+  function drawSlots() {
+    var ul = $('slots'); ul.textContent = '';
+    SLOTS.forEach(function (s) {
+      var f = files[s[0]], li = el('li', f ? 'on' : ''), d = el('div'), b = el('b', '', s[1]), bt = el('button', 'chip', f ? '빼기' : '선택');
+      d.appendChild(b); d.appendChild(el('small', '', f ? f.name + ' · ' + kb(f.size) : s[2])); li.appendChild(d);
+      bt.type = 'button'; bt.setAttribute('aria-label', s[1] + (f ? ' 빼기' : ' 선택'));
+      bt.onclick = function () { if (files[s[0]]) { delete files[s[0]]; drawSlots(); run(); } else { pickSlot = s[0]; $('pickOne').click(); } };
+      li.appendChild(bt); ul.appendChild(li);
+    });
+    $('btnClear').disabled = !Object.keys(files).length;
+  }
+  function say(msg, err) { var s = $('status'); s.textContent = msg || ''; s.className = err ? 'status err' : 'status'; }
+
+  function take(list, slot) {
+    var arr = Array.from(list), by = {}, skipped = [];
+    if (!arr.length) return;
+    arr.forEach(function (f) { var k = slot || guessSlot(f.name); if (k) (by[k] = by[k] || []).push(f); else skipped.push(f.name); });
+    var jobs = Object.keys(by).map(function (k) {
+      /* 같은 종류가 여러 개면 Body를 먼저, 그다음 이름순 */
+      by[k].sort(function (a, b) { return (/body/i.test(b.name) - /body/i.test(a.name)) || a.name.localeCompare(b.name); });
+      by[k].slice(1).forEach(function (f) { skipped.push(f.name); });
+      var f = by[k][0];
+      return (k === 'palette' ? f.text() : f.arrayBuffer()).then(function (d) { return [k, { name: f.name, size: f.size, data: d }]; });
+    });
+    if (!jobs.length) { say('버퍼로 알아볼 수 있는 파일이 없습니다. 이름에 Position, Blend, Texcoord가 들어 있는지 확인하거나 왼쪽 목록에서 하나씩 선택하세요.', true); return; }
+    Promise.all(jobs).then(function (r) {
+      if (demo) { files = {}; demo = false; }
+      r.forEach(function (x) { files[x[0]] = x[1]; });
+      drawSlots(); run(skipped.length ? '쓰지 않은 파일: ' + skipped.slice(0, 4).join(', ') + (skipped.length > 4 ? ' 외 ' + (skipped.length - 4) + '개' : '') + '. 다른 파일을 보려면 목록에서 직접 선택하세요.' : '');
+    }, function (e) { say('파일을 읽지 못했습니다: ' + e.message, true); });
+  }
+  function options() {
+    var num = function (id) { var v = $(id).value.trim(); return v === '' ? null : parseInt(v, 10); };
+    var f = num('optFirst'), c = num('optCount'), b = num('optBase'), o = { ib_format: $('optIb').value, tex_stride: $('optStride').value ? +$('optStride').value : null, draw_range: null };
+    if (f !== null || c !== null || b !== null) o.draw_range = { first_index: f || 0, index_count: c, base_vertex: b || 0 };
+    return o;
+  }
+  function run(note) {
+    if (!files.position || !files.blend) {
+      A = null; show(false);
+      if (Object.keys(files).length) say((files.position ? 'Blend.buf' : 'Position.buf') + '를 추가하면 진단을 시작합니다.' + (note ? ' ' + note : '')); else say('');
+      return;
+    }
+    say('진단하는 중입니다.');
+    setTimeout(function () {
+      var t = performance.now(), d = function (k) { return files[k] ? files[k].data : null; };
+      try {
+        A = ZZZCore.analyze({ position: d('position'), blend: d('blend'), texcoord: d('texcoord'), ib: d('ib'), palette: d('palette'), face: d('face'), options: options() });
+      } catch (e) {
+        A = null; show(false); say(e.invalid ? e.message : '예상하지 못한 오류입니다: ' + e.message, true);
+        if (!e.invalid) console.error(e);
+        return;
+      }
+      S.vert = -1; S.cycle = {}; S.sel = new Set(A.groups.length ? [A.groups[0].id] : []); S.selLabel = A.groups.length ? gName(A.groups[0]) : '';
+      if (!A.tris.length) { S.points = true; S.solid = false; } else { S.solid = true; S.points = false; }
+      if (!A.col && /^color/.test(S.mode)) S.mode = 'defect';
+      show(true); upload(); preset('front'); drawAll();
+      say('정점 ' + A.n.toLocaleString() + '개를 ' + ((performance.now() - t) / 1000).toFixed(2) + '초 만에 진단했습니다.' + (A.tris.length ? '' : ' .ib가 없어 점으로만 표시합니다.') + (note ? ' ' + note : ''));
+    }, 30);
+  }
+  function loadDemo() {
+    var d = ZZZDemo.build(), put = function (n, x) { return { name: n, size: x.byteLength || x.length, data: x }; };
+    files = { position: put('SampleBodyPosition.buf', d.position), blend: put('SampleBodyBlend.buf', d.blend), texcoord: put('SampleBodyTexcoord.buf', d.texcoord), ib: put('SampleBody.ib', d.ib), palette: put('palette_to_bone.json', d.palette), face: put('SampleFacePosition.buf', d.face) };
+    demo = true; ['optFirst', 'optCount', 'optBase', 'optStride'].forEach(function (i) { $(i).value = ''; }); $('optIb').value = 'auto'; S.mode = 'defect';
+    drawSlots(); run('샘플에는 일부러 넣은 문제 5가지가 있습니다.');
+  }
+  function show(on) {
+    ['cv', 'hud', 'legend', 'viewbar', 'help', 'finder', 'result'].forEach(function (i) { $(i).hidden = !on; }); $('empty').hidden = on;
+    if (!on) { $('groupTitle').textContent = '본·그룹 목록'; $('groups').textContent = ''; $('groups').appendChild(el('p', '', '파일을 열면 목록이 나옵니다. 항목을 누르면 웨이트 분포가 몸 위에 표시됩니다.')); $('vert').textContent = ''; $('vert').appendChild(el('p', '', '3D 화면에서 정점을 클릭하면 좌표, 웨이트, 컬러가 여기에 나옵니다.')); }
+    drawModes();
+  }
+
+  /* ========== 히트맵 색 ========== */
+  var MODES = [['defect', '결함'], ['weight', '본 웨이트'], ['zone', '해부학 구역'], ['colorR', 'COLOR.R 외곽선'], ['colorG', 'COLOR.G 감마'], ['colorB', 'COLOR.B 비트'], ['colorA', 'COLOR.A 목 마스크'], ['bones4', '4뼈 밀도']];
+  var BASE = [168, 176, 174];
+  /* 우선순위 순서. 넓게 퍼지는 감마는 맨 뒤 */
+  var DEF = [['ZERO', '0-가중', [255, 255, 255]], ['FIXN', 'Pelvis_FixN', [84, 30, 150]], ['LR', '좌우 오염 |X|>8mm', [214, 40, 34]], ['L1', 'L1>0.6 급전환', [224, 32, 200]], ['NECK_A0', '목 COLOR.A=0', [0, 200, 220]], ['P01', 'Pelvis_01 (참고)', [240, 134, 20]], ['GAMMA', 'COLOR.G 감마 오류', [232, 208, 32]]];
+  var ZC = [['기타', BASE], ['상체', [74, 136, 206]], ['목', [232, 160, 40]], ['하체', [58, 160, 112]], ['물리 천', [190, 90, 150]]];
+  var B4 = [['0본', [255, 255, 255]], ['1본', [208, 60, 48]], ['2본', [234, 150, 44]], ['3본', [150, 178, 70]], ['4본', [28, 130, 118]]];
+  var RAMP = [[43, 79, 214], [25, 182, 216], [60, 191, 75], [240, 210, 46], [224, 49, 43]], RAMP_R = [[250, 226, 150], [226, 120, 50], [130, 30, 60]], RAMP_A = [[24, 44, 104], [30, 130, 170], [70, 220, 220], [250, 236, 110]];
+  function ramp(R, t) { t = Math.max(0, Math.min(1, t)) * (R.length - 1); var i = Math.min(Math.floor(t), R.length - 2), f = t - i; return [0, 1, 2].map(function (k) { return R[i][k] + (R[i + 1][k] - R[i][k]) * f; }); }
+  function css(c) { return 'rgb(' + c.map(Math.round).join(',') + ')'; }
+  function grad(R) { return 'linear-gradient(90deg,' + R.map(css).join(',') + ')'; }
+  function gKind(v, r) { return r === 0 ? 0 : (v === 127 || v === 128 ? 1 : (Math.abs(v - 188) <= 2 || Math.abs(v - 55) <= 2 ? 2 : (v >= 250 ? 3 : 4))); }
+  var GC = [['R=0 (외곽선 꺼짐)', [86, 94, 92]], ['127~128 정상', [44, 160, 90]], ['188·55 감마 오류', [216, 44, 36]], ['250 이상 (공식도 사용)', [104, 112, 206]], ['그 밖의 값', [236, 150, 40]]];
+  var BC = [['B=0 정상', [44, 160, 90]], ['B>0', [236, 206, 40]], ['Bit 5 켜짐', [216, 44, 36]]];
+  function selWeight(i) { var s = 0; for (var k = i * 4; k < i * 4 + 4; k++) if (A.I[k] >= 0 && S.sel.has(A.I[k])) s += A.W[k]; return s; }
+  function vertColor(i) {
+    var c = A.col, o = i * 4, j;
+    switch (S.mode) {
+      case 'defect': for (j = 0; j < DEF.length; j++) if (A.flags[i] & FL[DEF[j][0]]) return DEF[j][2]; return BASE;
+      case 'weight': return ramp(RAMP, selWeight(i));
+      case 'zone': return ZC[A.zone[i]][1];
+      case 'bones4': return B4[A.fourBone[i]][1];
+      case 'colorR': return c[o] === 0 ? [70, 76, 75] : ramp(RAMP_R, c[o] / 255);
+      case 'colorG': return GC[gKind(c[o + 1], c[o])][1];
+      case 'colorB': return BC[c[o + 2] & 32 ? 2 : (c[o + 2] ? 1 : 0)][1];
+      case 'colorA': return ramp(RAMP_A, c[o + 3] / 255);
+    }
+    return BASE;
+  }
+
+  /* ========== 3D 뷰어 ========== */
+  var cv = $('cv'), gl = null, ctx = null, G = null, colors = null, dirty = false, moving = 0;
+  var cam = { yaw: 0, pitch: 0, dist: 3, t: [0, 0, 0.8] }, FOV = 28 * Math.PI / 180, view = null;
+  function initGL() {
+    if (gl || ctx) return;
+    if (!/[?&]renderer=2d\b/.test(location.search)) {
+      try { gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true }); } catch (e) { gl = null; }
+      if (gl && !gl.getExtension('OES_element_index_uint')) gl = null;
+    }
+    if (!gl) { ctx = cv.getContext('2d'); if (!ctx) { var n = cv.cloneNode(); cv.replaceWith(n); cv = n; bind(); ctx = cv.getContext('2d'); } return; }
+    build();
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); G = null; });
+    cv.addEventListener('webglcontextrestored', function () { build(); if (A) { upload(); recolor(); } });
+  }
+  function build() {
+    var sh = function (t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); };
+    var p = gl.createProgram();
+    sh(gl.VERTEX_SHADER, 'attribute vec3 aP,aN;attribute vec3 aC;uniform mat4 uM;uniform vec3 uE;uniform float uS,uZ;varying vec3 vN,vV,vC;void main(){vN=aN;vV=uE-aP;vC=aC;gl_Position=uM*vec4(aP,1.);gl_Position.z-=uZ*gl_Position.w;gl_PointSize=uS;}');
+    sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec3 vN,vV,vC;uniform vec4 uT;uniform vec3 uR;uniform int uK;void main(){vec3 c=mix(vC,uT.rgb,uT.a);if(uK==0){vec3 V=normalize(vV),N=normalize(vN);if(dot(N,V)<0.)N=-N;vec3 L=normalize(V+uR*.45+vec3(0.,0.,.7));float d=max(dot(N,L),0.);c*=.42+.66*d;c+=.05*pow(d,24.);}else if(uK==2||uK==4){float r=length(gl_PointCoord-.5);if(r>.5)discard;if(uK==2&&r>.36)c=mix(c,vec3(.06,.09,.09),.85);}else if(uK==3){float r=length(gl_PointCoord-.5);if(r>.5||r<.30)discard;}gl_FragColor=vec4(c,1.);}');
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    gl.useProgram(p);
+    G = { p: p, a: {}, u: {}, b: {} };
+    ['aP', 'aN', 'aC'].forEach(function (n) { G.a[n] = gl.getAttribLocation(p, n); }); ['uM', 'uE', 'uS', 'uZ', 'uT', 'uR', 'uK'].forEach(function (n) { G.u[n] = gl.getUniformLocation(p, n); });
+    ['pos', 'nor', 'col', 'tri', 'edge', 'flag', 'bad', 'fpos', 'fnor', 'fcol'].forEach(function (n) { G.b[n] = gl.createBuffer(); });
+  }
+  function buf(name, data, idx) { var t = idx ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER; gl.bindBuffer(t, G.b[name]); gl.bufferData(t, data, gl.STATIC_DRAW); }
+  function upload() {
+    initGL(); fit();
+    if (!gl || !G) return;
+    buf('pos', new Float32Array(A.P)); buf('nor', new Float32Array(A.N)); buf('tri', A.tris, true); buf('edge', A.edges, true); buf('bad', Uint32Array.from(A.badEdges), true);
+    if (A.face) { buf('fpos', new Float32Array(A.face.P)); buf('fnor', new Float32Array(A.face.N)); var c = new Uint8Array(A.face.n * 3); for (var i = 0; i < c.length; i += 3) { c[i] = 120; c[i + 1] = 140; c[i + 2] = 160; } buf('fcol', c); }
+  }
+  function recolor() {
+    if (!A) return;
+    colors = new Uint8Array(A.n * 3); var fl = [];
+    for (var i = 0; i < A.n; i++) { var c = vertColor(i); colors[i * 3] = c[0]; colors[i * 3 + 1] = c[1]; colors[i * 3 + 2] = c[2]; if (A.flags[i] & ~FL.BIT5) fl.push(i); }
+    A.flagged = Uint32Array.from(fl);
+    if (gl && G) { buf('col', colors); buf('flag', A.flagged, true); }
+    paint();
+  }
+  function fit() {
+    var r = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r);
+    if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
+  }
+  function camera() {
+    var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), t = cam.t;
+    /* 캐릭터 정면은 -Y */
+    var b = [cp * sy, -cp * cy, sp], e = [t[0] + b[0] * cam.dist, t[1] + b[1] * cam.dist, t[2] + b[2] * cam.dist], r = [cy, sy, 0], u = [b[1] * r[2] - b[2] * r[1], b[2] * r[0] - b[0] * r[2], b[0] * r[1] - b[1] * r[0]];
+    var f = 1 / Math.tan(FOV / 2), asp = cv.width / cv.height || 1, n = Math.max(cam.dist * 0.02, 0.004), z = cam.dist + 6, d = function (a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+    var R = [r, u, b], T = R.map(function (x) { return -d(x, e); }), A2 = (z + n) / (n - z), B2 = 2 * z * n / (n - z), fx = f / asp;
+    var M = new Float32Array([fx * r[0], f * u[0], A2 * b[0], -b[0], fx * r[1], f * u[1], A2 * b[1], -b[1], fx * r[2], f * u[2], A2 * b[2], -b[2], fx * T[0], f * T[1], A2 * T[2] + B2, -T[2]]);
+    return { M: M, eye: e, r: r, u: u, b: b, fx: fx, f: f };
+  }
+  function project(P, i, c, w, h) { var M = c.M, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], q = M[3] * x + M[7] * y + M[11] * z + M[15]; if (q <= 0.001) return null; return [((M[0] * x + M[4] * y + M[8] * z + M[12]) / q + 1) / 2 * w, (1 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / q) / 2 * h, q]; }
+  function paint() { if (!dirty) { dirty = true; requestAnimationFrame(function () { dirty = false; if (A && !cv.hidden) (gl ? drawGL : draw2D)(); }); } }
+  function dark() { return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches; }
+  function drawGL() {
+    if (!G) return; fit(); view = camera();
+    var U = G.u, r = cv.width / Math.max(cv.clientWidth, 1), at = function (n, b, t, nm) { gl.bindBuffer(gl.ARRAY_BUFFER, G.b[b]); gl.enableVertexAttribArray(G.a[n]); gl.vertexAttribPointer(G.a[n], 3, t, nm, 0, 0); };
+    gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+    gl.uniformMatrix4fv(U.uM, false, view.M); gl.uniform3fv(U.uE, view.eye); gl.uniform3fv(U.uR, view.r);
+    var set = function (k, s, z, t) { gl.uniform1i(U.uK, k); gl.uniform1f(U.uS, s * r); gl.uniform1f(U.uZ, z); gl.uniform4fv(U.uT, t || [0, 0, 0, 0]); };
+    at('aP', 'pos', gl.FLOAT, false); at('aN', 'nor', gl.FLOAT, false); at('aC', 'col', gl.UNSIGNED_BYTE, true);
+    var ex = function (b, m, n) { if (n) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.b[b]); gl.drawElements(m, n, gl.UNSIGNED_INT, 0); } };
+    if (S.solid) { set(0, 1, 0); ex('tri', gl.TRIANGLES, A.tris.length); }
+    if (S.wire) { set(1, 1, 0.0004, S.solid ? (dark() ? [0.03, 0.05, 0.05, 0.6] : [0.1, 0.14, 0.14, 0.6]) : null); ex('edge', gl.LINES, A.edges.length); }
+    if (S.points) { set(A.n > 8000 ? 4 : 2, A.n > 8000 ? 3 : 6, 0.0006); gl.drawArrays(gl.POINTS, 0, A.n); }
+    if (S.mode === 'defect') { set(1, 1, 0.0010, [0.88, 0.12, 0.78, 1]); ex('bad', gl.LINES, A.badEdges.length); set(2, A.n > 8000 ? 5 : 8, 0.0012); ex('flag', gl.POINTS, A.flagged.length); }
+    if (S.vert >= 0) { gl.disable(gl.DEPTH_TEST); set(3, 22, 0, dark() ? [1, 1, 1, 1] : [0.05, 0.1, 0.1, 1]); gl.drawArrays(gl.POINTS, S.vert, 1); gl.enable(gl.DEPTH_TEST); }
+    if (A.face) { at('aP', 'fpos', gl.FLOAT, false); at('aN', 'fnor', gl.FLOAT, false); at('aC', 'fcol', gl.UNSIGNED_BYTE, true); set(4, A.face.n > 1000 ? 2 : 3, 0); gl.drawArrays(gl.POINTS, 0, A.face.n); }
+  }
+  /* WebGL이 없을 때: 뒤에서 앞으로 그리는 Canvas 2D */
+  function draw2D() {
+    fit(); view = camera(); var w = cv.width, h = cv.height, n = A.n, i, k, sx = new Float32Array(n), sy = new Float32Array(n), sq = new Float32Array(n), dot = function (i, s) { ctx.fillRect(sx[i] - s / 2, sy[i] - s / 2, s, s); };
+    ctx.clearRect(0, 0, w, h);
+    for (i = 0; i < n; i++) { var p = project(A.P, i, view, w, h); if (p) { sx[i] = p[0]; sy[i] = p[1]; sq[i] = p[2]; } }
+    var m = A.tris.length / 3, fast = moving && m > 6000;
+    if (S.solid && !fast) {
+      var ord = new Uint32Array(m), dz = new Float32Array(m), L = view.b; for (i = 0; i < m; i++) { ord[i] = i; dz[i] = sq[A.tris[i * 3]] + sq[A.tris[i * 3 + 1]] + sq[A.tris[i * 3 + 2]]; }
+      ord.sort(function (a, b) { return dz[b] - dz[a]; });
+      ctx.lineWidth = 1;
+      for (i = 0; i < m; i++) {
+        var o = ord[i] * 3, a = A.tris[o], b = A.tris[o + 1], c = A.tris[o + 2]; if (!sq[a] || !sq[b] || !sq[c]) continue;
+        var nl = 0; for (k = 0; k < 3; k++) nl += (A.N[a * 3 + k] + A.N[b * 3 + k] + A.N[c * 3 + k]) / 3 * L[k];
+        var s = 0.42 + 0.62 * Math.min(1, Math.abs(nl)), q = [0, 1, 2].map(function (k) { return Math.min(255, (colors[a * 3 + k] + colors[b * 3 + k] + colors[c * 3 + k]) / 3 * s) | 0; });
+        ctx.fillStyle = 'rgb(' + q + ')'; ctx.strokeStyle = S.wire ? 'rgba(20,30,30,.6)' : ctx.fillStyle; ctx.beginPath(); ctx.moveTo(sx[a], sy[a]); ctx.lineTo(sx[b], sy[b]); ctx.lineTo(sx[c], sy[c]); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    } else if (S.wire && !fast) { ctx.strokeStyle = dark() ? '#8fa09c' : '#51605e'; ctx.beginPath(); for (i = 0; i < A.edges.length; i += 2) if (sq[A.edges[i]] && sq[A.edges[i + 1]]) { ctx.moveTo(sx[A.edges[i]], sy[A.edges[i]]); ctx.lineTo(sx[A.edges[i + 1]], sy[A.edges[i + 1]]); } ctx.stroke(); }
+    if (S.points || fast) for (i = 0, k = fast ? Math.ceil(n / 12000) : 1; i < n; i += k) if (sq[i]) { ctx.fillStyle = 'rgb(' + colors[i * 3] + ',' + colors[i * 3 + 1] + ',' + colors[i * 3 + 2] + ')'; dot(i, 3); }
+    if (S.mode === 'defect') A.flagged.forEach(function (i) { var d = 0; for (var k = 0; k < 3; k++) d += A.N[i * 3 + k] * view.b[k]; if (d > 0 && sq[i]) { ctx.fillStyle = 'rgb(' + colors[i * 3] + ',' + colors[i * 3 + 1] + ',' + colors[i * 3 + 2] + ')'; dot(i, 5); } });
+    if (A.face) { ctx.fillStyle = '#788ca0'; for (i = 0; i < A.face.n; i++) { p = project(A.face.P, i, view, w, h); if (p) ctx.fillRect(p[0] - 1, p[1] - 1, 2, 2); } }
+    if (S.vert >= 0 && sq[S.vert]) { ctx.strokeStyle = dark() ? '#fff' : '#111'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx[S.vert], sy[S.vert], 10, 0, 7); ctx.stroke(); }
+  }
+
+  /* 클릭한 면에서 화면상 가장 가까운 정점. 면이 없으면 화면 최근접 정점 */
+  function pick(px, py) {
+    var w = cv.clientWidth, h = cv.clientHeight, c = camera(), P = A.P, i, k, best = -1, bd = Infinity;
+    if (S.solid && A.tris.length) {
+      var nx = (px / w * 2 - 1) / c.fx, ny = (1 - py / h * 2) / c.f, d = [0, 1, 2].map(function (k) { return c.r[k] * nx + c.u[k] * ny - c.b[k]; }), o = c.eye, tb = Infinity, hit = -1;
+      for (i = 0; i < A.tris.length; i += 3) {
+        var a = A.tris[i] * 3, b = A.tris[i + 1] * 3, e = A.tris[i + 2] * 3, e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2], e2x = P[e] - P[a], e2y = P[e + 1] - P[a + 1], e2z = P[e + 2] - P[a + 2];
+        var hx = d[1] * e2z - d[2] * e2y, hy = d[2] * e2x - d[0] * e2z, hz = d[0] * e2y - d[1] * e2x, det = e1x * hx + e1y * hy + e1z * hz; if (Math.abs(det) < 1e-14) continue;
+        var sx = o[0] - P[a], sy = o[1] - P[a + 1], sz = o[2] - P[a + 2], u = (sx * hx + sy * hy + sz * hz) / det; if (u < 0 || u > 1) continue;
+        var qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (d[0] * qx + d[1] * qy + d[2] * qz) / det; if (v < 0 || u + v > 1) continue;
+        var t = (e2x * qx + e2y * qy + e2z * qz) / det; if (t > 0 && t < tb) { tb = t; hit = i; }
+      }
+      if (hit >= 0) { for (k = 0; k < 3; k++) { var s = project(P, A.tris[hit + k], c, w, h), l = s ? Math.hypot(s[0] - px, s[1] - py) : Infinity; if (l < bd) { bd = l; best = A.tris[hit + k]; } } return best; }
+    }
+    for (i = 0; i < A.n; i++) { s = project(P, i, c, w, h); if (!s) continue; l = Math.hypot(s[0] - px, s[1] - py); if (l > 24) continue; l += (s[2] - cam.dist) * 60; if (l < bd) { bd = l; best = i; } }
+    return best;
+  }
+
+  /* 카메라 프리셋 */
+  var CAMS = [['front', '전신 정면'], ['back', '후면'], ['side', '측면'], ['upper', '상체'], ['neck', '목/이음매'], ['lower', '하체(고간/엉덩이)'], ['reset', '리셋']], lowBack = false, lastCam = '';
+  function bounds() { var a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity], add = function (P) { for (var i = 0; i < P.length; i++) { var k = i % 3; if (P[i] < a[k]) a[k] = P[i]; if (P[i] > b[k]) b[k] = P[i]; } }; add(A.P); if (A.face) add(A.face.P); return [a, b]; }
+  function look(t, w, h, yaw, pitch) { var asp = (cv.clientWidth / cv.clientHeight) || 1, f = Math.tan(FOV / 2); cam = { t: t, yaw: yaw, pitch: pitch || 0, dist: Math.max(h / 2 / f, w / 2 / (f * asp)) * 1.08 }; paint(); }
+  function preset(n) {
+    var B = bounds(), c = [0, 1, 2].map(function (k) { return (B[0][k] + B[1][k]) / 2; }), h = B[1][2] - B[0][2], w = B[1][0] - B[0][0], d = B[1][1] - B[0][1], L = A.landmarks;
+    if (n === 'lower') lowBack = lastCam === 'lower' ? !lowBack : false; lastCam = n;
+    /* 이 컴포넌트에 없는 부위를 고르면 전체를 비춘다 */
+    var at = function (z, H, W, yaw, p) { if (z === null || z === undefined || z < B[0][2] - 0.05 || z > B[1][2] + 0.05) { look(c, w, h, yaw, 0); say('이 컴포넌트에는 해당 부위가 없어 전체를 비춥니다.'); } else look([0, L.y_center || c[1], z], W, H, yaw, p); };
+    if (n === 'back') look(c, w, h, Math.PI, 0); else if (n === 'side') look(c, d, h, Math.PI / 2, 0);
+    else if (n === 'upper') at(L.z_spine2 !== undefined && A.zone.indexOf(1) >= 0 ? L.z_spine2 : (A.mode === 'inspect_groups' ? B[0][2] + h * 0.76 : null), 0.48, 0.62, 0.35, 0.05);
+    else if (n === 'neck') { var z = 0, m = 0; for (var i = 0; i < A.n; i++) if (A.zone[i] === 2) { z += A.P[i * 3 + 2]; m++; } at(m ? z / m + 0.01 : null, 0.22, 0.26, 0.45, 0.12); }
+    else if (n === 'lower') at(L.z_crotch !== undefined && A.zone.indexOf(3) >= 0 ? L.z_crotch + 0.03 : (A.mode === 'inspect_groups' ? B[0][2] + h * 0.53 : null), 0.36, 0.42, lowBack ? Math.PI - 0.3 : 0.3, lowBack ? 0.02 : -0.05);
+    else look(c, w, h, n === 'reset' ? 0 : 0, 0);
+  }
+  function focus(i) { cam.t = [A.P[i * 3], A.P[i * 3 + 1], A.P[i * 3 + 2]]; cam.yaw = Math.atan2(A.N[i * 3], -A.N[i * 3 + 1]); cam.pitch = Math.max(-1, Math.min(1, Math.asin(Math.max(-1, Math.min(1, A.N[i * 3 + 2]))) * 0.6)); cam.dist = Math.min(cam.dist, 0.9); }
+
+  function bind() {
+    var ptr = new Map(), last = null, moved = 0, pinch = 0, pan = false;
+    var shift = function (dx, dy) { var c = camera(), s = 2 * Math.tan(FOV / 2) * cam.dist / cv.clientHeight; for (var k = 0; k < 3; k++) cam.t[k] += (-c.r[k] * dx + c.u[k] * dy) * s; };
+    var zoom = function (f) { cam.dist = Math.max(0.05, Math.min(20, cam.dist * f)); };
+    var mid = function () { var a = Array.from(ptr.values()); return a.length > 1 ? [(a[0][0] + a[1][0]) / 2, (a[0][1] + a[1][1]) / 2] : a[0]; };
+    cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) { moved = 0; pan = e.button === 2 || e.button === 1 || e.shiftKey; } else moved = 99; pinch = 0; last = mid(); moving++; });
+    cv.addEventListener('pointermove', function (e) {
+      if (!ptr.has(e.pointerId) || !A) return; ptr.set(e.pointerId, [e.clientX, e.clientY]); var m = mid(), dx = m[0] - last[0], dy = m[1] - last[1]; last = m; moved += Math.abs(dx) + Math.abs(dy);
+      if (ptr.size > 1) { var a = Array.from(ptr.values()), d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (pinch) zoom(pinch / Math.max(d, 1)); pinch = d; shift(dx, dy); }
+      else if (moved > 3) { if (pan) shift(dx, dy); else { cam.yaw -= dx * 0.009; cam.pitch = Math.max(-1.55, Math.min(1.55, cam.pitch + dy * 0.009)); } }
+      paint();
+    });
+    var end = function (e) { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); moving = ptr.size; pinch = 0; if (ptr.size) last = mid(); else { if (e.type === 'pointerup' && moved <= 3 && !pan && A) { var r = cv.getBoundingClientRect(); select(pick(e.clientX - r.left, e.clientY - r.top)); } paint(); } };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    cv.addEventListener('wheel', function (e) { e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaMode ? e.deltaY * 20 : e.deltaY)) * 0.0022)); paint(); }, { passive: false });
+    cv.addEventListener('keydown', function (e) { var k = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (k) { cam.yaw += k[0]; cam.pitch = Math.max(-1.55, Math.min(1.55, cam.pitch + k[1])); } else if (e.key === '+' || e.key === '=') zoom(0.88); else if (e.key === '-') zoom(1.14); else return; e.preventDefault(); paint(); });
+  }
+
+  /* ========== 화면 구성 ========== */
+  function chips(box, list, on, click, dis) { var b = $(box); b.textContent = ''; list.forEach(function (m) { var e = el('button', 'chip', m[1]); e.type = 'button'; e.dataset.id = m[0]; if (on) e.setAttribute('aria-pressed', on(m[0])); if (dis && dis(m[0])) { e.disabled = true; e.style.opacity = .45; e.title = 'Texcoord.buf가 필요합니다'; } e.onclick = function () { click(m[0]); }; b.appendChild(e); }); }
+  function drawModes() { chips('modes', MODES, function (m) { return S.mode === m; }, function (m) { setMode(m); }, function (m) { return !A || (/^color/.test(m) && !A.col); }); }
+  function setMode(m) { if (!A) return; S.mode = m; drawModes(); recolor(); drawLegend(); drawGroups(); }
+  function drawShows() { chips('shows', [['solid', '솔리드'], ['wire', '와이어프레임'], ['points', '포인트']], function (k) { return S[k]; }, function (k) { S[k] = !S[k]; if (!S.solid && !S.wire && !S.points) S[k] = true; drawShows(); paint(); }); if (!A.tris.length) ['solid', 'wire'].forEach(function (k) { var b = $('shows').querySelector('[data-id=' + k + ']'); b.disabled = true; b.style.opacity = .45; b.title = '.ib 파일이 필요합니다'; }); }
+  function drawLegend() {
+    var L = $('legend'), ul = el('ul'), n = A.n, i, tally = function (f, m) { var c = new Array(m).fill(0); for (var i = 0; i < n; i++) c[f(i)]++; return c; };
+    L.textContent = '';
+    var head = function (t) { L.appendChild(el('h3', '', t)); };
+    var row = function (c, t, v, fn) { var li = el('li', v === 0 ? 'none opt' : ''), h = li; if (fn && v) { h = el('button'); h.type = 'button'; h.onclick = fn; h.title = '누를 때마다 해당 정점으로 이동'; li.appendChild(h); } var s = el('span', 'sw'); s.style.background = css(c); h.appendChild(s); h.appendChild(el('span', '', t)); if (v !== null) h.appendChild(el('span', 'n num', v.toLocaleString())); ul.appendChild(li); };
+    var bar = function (R, a, b) { var d = el('div', 'ramp'), e = el('div', 'ends num'); d.style.background = grad(R); e.appendChild(el('span', '', a)); e.appendChild(el('span', '', b)); L.appendChild(d); L.appendChild(e); };
+    var rows = function (T, c) { T.forEach(function (t, i) { row(t[1], t[0], c[i]); }); L.appendChild(ul); };
+    switch (S.mode) {
+      case 'defect': head('결함 정점 수 (누르면 이동)'); DEF.forEach(function (d) { row(d[2], d[1], A.flagCounts[d[0]], function () { cycle(d[0]); }); }); row(BASE, '정상', n - A.flagged.length); L.appendChild(ul); break;
+      case 'weight': head(S.selLabel || '그룹을 고르세요'); bar(RAMP, '0', '1.0'); break;
+      case 'zone': head(A.mode === 'audit' ? '해부학 구역' : '해부학 구역 (높이로 추정)'); rows(ZC, tally(function (i) { return A.zone[i]; }, 5)); break;
+      case 'bones4': head('정점당 본 수'); rows(B4, tally(function (i) { return A.fourBone[i]; }, 5)); break;
+      case 'colorR': head('COLOR.R 외곽선 두께'); bar(RAMP_R, '1', '255'); row([70, 76, 75], 'R=0 차단', tally(function (i) { return A.col[i * 4] ? 1 : 0; }, 2)[0]); L.appendChild(ul); break;
+      case 'colorG': head('COLOR.G 감마'); rows(GC, tally(function (i) { return gKind(A.col[i * 4 + 1], A.col[i * 4]); }, 5)); break;
+      case 'colorB': head('COLOR.B 음영 비트'); rows(BC, tally(function (i) { var b = A.col[i * 4 + 2]; return b & 32 ? 2 : (b ? 1 : 0); }, 3)); break;
+      case 'colorA': head('COLOR.A 목 전환'); bar(RAMP_A, '0', '255'); break;
+    }
+  }
+  function cycle(f) { var v = []; for (var i = 0; i < A.n; i++) if (A.flags[i] & FL[f]) v.push(i); if (!v.length) return; S.cycle[f] = ((S.cycle[f] === undefined ? -1 : S.cycle[f]) + 1) % v.length; focus(v[S.cycle[f]]); select(v[S.cycle[f]]); }
+
+  function gName(g) { return g.name ? g.name : '그룹 ' + g.id + ' · ' + g.role; }
+  function drawGroups() {
+    var box = $('groups'), q = $('gFilter').value.trim().toLowerCase(), keep = box.scrollTop, L = A.groups.filter(function (g) { return !q || String(g.id) === q || (gName(g) + ' ' + (g.cat || '')).toLowerCase().indexOf(q) >= 0; });
+    $('groupTitle').textContent = (A.mode === 'audit' ? '본·그룹 목록 ' : '정수 그룹 목록 (역할 추정) ') + A.groups.length + '개';
+    if ($('gSort').value === 'id') L = L.slice().sort(function (a, b) { return a.id - b.id; });
+    box.textContent = '';
+    if (!L.length) { box.appendChild(el('p', '', '검색 결과가 없습니다.')); return; }
+    L.forEach(function (g) {
+      var b = el('button'), d = el('span'); b.type = 'button'; b.dataset.gid = g.id; b.setAttribute('aria-pressed', S.mode === 'weight' && S.sel.has(g.id));
+      b.appendChild(el('span', 'gid num', g.id)); d.appendChild(document.createTextNode(g.name || (A.mode === 'audit' ? '팔레트에 없음' : g.role))); d.appendChild(el('small', '', (g.cat || '중심 높이 ' + (g.centroid_m[2] * 1000).toFixed(0) + 'mm') + ' · ' + { L: '왼쪽', R: '오른쪽', C: '중앙' }[g.side])); b.appendChild(d); b.appendChild(el('span', 'cnt', g.vertex_count.toLocaleString() + '점'));
+      b.onclick = function () { S.sel = new Set([g.id]); S.selLabel = g.id + ' · ' + gName(g); setMode('weight'); };
+      box.appendChild(b);
+    });
+    box.scrollTop = keep;
+  }
+
+  var TAGS = { ZERO: '0-가중', FIXN: 'Pelvis_FixN 사용', LR: '좌우 오염', L1: 'L1>0.6 급전환', GAMMA: 'COLOR.G 감마 오류', NECK_A0: '목 COLOR.A=0', P01: 'Pelvis_01>10% (참고)', BIT5: 'COLOR.B Bit 5' };
+  function select(i) {
+    if (i < 0) { say('가까운 정점이 없습니다. 몸 위를 클릭하세요.'); return; }
+    S.vert = i; say(''); var box = $('vert'), h = el('div', 'vid'), x = el('div', 'xyz'), k; box.textContent = '';
+    h.appendChild(el('b', '', '#' + A.orig[i])); h.appendChild(el('span', '', ZC[A.zone[i]][0] + (A.mode === 'audit' ? '' : ' (추정)'))); box.appendChild(h);
+    ['X', 'Y', 'Z'].forEach(function (n, k) { var d = el('div', '', n + ' (mm)'); d.insertBefore(el('b', 'num', (A.P[i * 3 + k] * 1000).toFixed(2)), d.firstChild); x.appendChild(d); }); box.appendChild(x);
+    var ul = el('ul', 'bones'), L = []; for (k = 0; k < 4; k++) if (A.I[i * 4 + k] >= 0) L.push([A.I[i * 4 + k], A.W[i * 4 + k]]); L.sort(function (a, b) { return b[1] - a[1]; });
+    if (!L.length) ul.appendChild(el('li', '', '웨이트가 없습니다.'));
+    L.forEach(function (b) { var li = el('li'), d = el('div'), g = A.groups.filter(function (g) { return g.id === b[0]; })[0], nm = A.palette ? (A.palette.get(b[0]) || '팔레트에 없음') : (g ? g.role : '-'), bar = el('div', 'bar'), f = el('i'); d.appendChild(el('span', '', b[0] + ' · ' + nm)); d.appendChild(el('span', 'num', (b[1] * 100).toFixed(1) + '%')); f.style.width = b[1] * 100 + '%'; bar.appendChild(f); li.appendChild(d); li.appendChild(bar); ul.appendChild(li); }); box.appendChild(ul);
+    if (A.col) { var c = el('div', 'rgba'); ['R', 'G', 'B', 'A'].forEach(function (n, k) { var d = el('div', '', 'COLOR.' + n); d.insertBefore(el('b', 'num', A.col[i * 4 + k]), d.firstChild); c.appendChild(d); }); box.appendChild(c); }
+    var t = el('div', 'tags'); Object.keys(TAGS).forEach(function (f) { if (A.flags[i] & FL[f]) t.appendChild(el('span', 'tag', TAGS[f])); }); if (!t.childNodes.length) t.appendChild(el('span', 'tag ok', '표시할 결함 없음')); box.appendChild(t);
+    paint();
+  }
+
+  /* ========== 진단 결과 ========== */
+  var RN = { upper: '상체', neck: '목과 얼굴 경계', lower: '하체' }, RIG = { skn_pelvis_modern: '신형 (Skn_Pelvis)', legacy_pelvis_lr: '구형 (Pelvis_L/R)', wwmi_external: '외부 게임 (WWMI)', zzz_upper_only: '상체 전용 컴포넌트', mixed_unsupported: '여러 골격이 섞임', unknown: '알 수 없음' };
+  var VERDICT = { PASS: ['PASS', '검사한 항목이 모두 기준 안에 있습니다. 게임에서 확인하세요.'], WARN: ['WARN', '실패는 없지만 살펴볼 항목이 있습니다.'], FAIL: ['FAIL', '고쳐야 할 항목이 있습니다.'], INCONCLUSIVE: ['INCONCLUSIVE', '이 컴포넌트만으로 검사하지 못한 부위가 있습니다. 통과가 아닙니다.'], INSPECT_ONLY_ESTIMATED: ['추정 모드', '팔레트가 없어 이름이 필요한 검사는 하지 않았습니다.'], UNSUPPORTED_RIG: ['UNSUPPORTED_RIG', 'ZZZ 골격이 아니어서 부위별 검사를 하지 않았습니다.'] };
+  var NEXT = {
+    raw_weight_hygiene: '남겨야 할 본을 먼저 두고 상위 4본으로 줄인 뒤 합을 1.0으로 맞춥니다.', palette_target_binding: '이 Blend.buf에 맞는 팔레트로 바꿉니다.', palette_spatial_sanity: '같은 캐릭터, 같은 컴포넌트의 팔레트인지 확인합니다.',
+    upper_clavicle_aux_preservation: '공식 몸에서 쇄골 보조본 웨이트를 다시 옮깁니다. 양쪽을 모두 확인하세요.', upper_arm_twist_preservation: '공식 몸에서 팔 트위스트 웨이트를 다시 옮깁니다. 주축 본에 합치지 않습니다.',
+    upper_lr_cross_bleed: '|X|>8mm 정점에서 반대쪽 본을 빼고 남은 본을 정규화합니다. 중앙 5mm와 물리 천은 그대로 둡니다.', lr_cross_bleed: '|X|>8mm 정점에서 반대쪽 본을 빼고 남은 본을 정규화합니다. 중앙 5mm와 물리 천은 그대로 둡니다.',
+    upper_four_bone_density: '참고 지표입니다. 비율을 맞추려고 본을 억지로 늘리지 않습니다.', four_bone_density: '참고 지표입니다. 비율을 맞추려고 본을 억지로 늘리지 않습니다.',
+    upper_edge_l1_gradient: '급전환 엣지 둘레의 웨이트를 부드럽게 잇습니다.', edge_l1_gradient: '급전환 엣지 둘레의 웨이트를 부드럽게 잇습니다. 절단선이면 양쪽 정점의 웨이트를 같게 맞춥니다.', neck_edge_l1_gradient: '테두리는 그대로 두고 바로 아래 고리부터 Neck으로 서서히 넘깁니다.',
+    neck_rim_head_weight: '얼굴과 닿는 테두리 정점을 Bip001_Head 100%로 맞춥니다.', neck_color_a_transition: '공식 몸의 같은 컴포넌트에서 테두리 아래 약 40mm의 COLOR.A를 가까운 정점끼리 복사합니다.', face_body_seam_weld: '테두리 위치를 얼굴 경계에 맞춥니다. 순정 몸도 함께 비교하세요.',
+    tier1_pelvis_fixn: '웨이트를 Bip001_Pelvis에 더한 뒤 그룹을 비웁니다. 지우고 Normalize만 누르면 안 됩니다.', pelvis_fix_status: '해당 캐릭터의 동작으로 눌림을 확인한 뒤 결정합니다.', tier1_pelvis_01: '고간이 패여 보일 때만 후보 B를 만들어 원본과 게임에서 비교합니다.',
+    tier2_pelvis_04_volume: '공식 몸에서 Pelvis_04 웨이트를 되살립니다.', tier4_routui_shake_volume: '공식 몸에서 RouTui·Shake 웨이트를 되살립니다.', spine_lower_bleed: '하체에 넘어온 척추 웨이트를 Bip001_Pelvis 쪽으로 옮깁니다. 물리 천은 제외합니다.',
+    color255: '공식 몸의 같은 부위와 비교하세요. 공식 순정 16종도 손 등에 255를 쓰므로 다를 때만 고칩니다.',
+    color: '내보낸 .buf의 uint8 값을 기준으로 G=128, B=0으로 되돌립니다. 원인인 Blender의 sRGB 변환 설정도 바꿉니다.'
+  };
+  NEXT.edge_l1_all = NEXT.upper_edge_l1_gradient; NEXT.four_bone_density_all = NEXT.four_bone_density;
+  function isColor(c) { return /vcolor/.test(c.id); }
+  /* 188·55 없이 255 때문에만 걸린 경우 */
+  function onlyHighG(c) { return !A.flagCounts.GAMMA && /COLOR_G/.test(c.code || '') && !/COLOR_B/.test(c.code); }
+  var FIX = [['--fix-color-gamma', function (c) { return (isColor(c) && /COLOR_[GB]/.test(c.code || '') && !onlyHighG(c)) || c.id === 'neck_color_a_transition'; }], ['--fix-neck-rim', function (c) { return c.id === 'neck_rim_head_weight'; }], ['--fix-pelvis-fixn', function (c) { return c.id === 'tier1_pelvis_fixn'; }],
+    ['--make-pelvis-ab', function (c) { return c.id === 'tier1_pelvis_01'; }], ['--fix-lr-bleed', function (c) { return /lr_cross_bleed$/.test(c.id); }], ['--fix-edge-l1', function (c) { return c.id === 'edge_l1_gradient' || c.id === 'upper_edge_l1_gradient'; }]];
+
+  function checkRow(c) {
+    var li = el('li'), b = el(c.view ? 'button' : 'div', c.view ? '' : 'plain'), t = el('div', 'top'); if (c.view) b.type = 'button';
+    t.appendChild(el('span', 'st ' + c.status, { NOT_EVALUATED: '미검사', INCONCLUSIVE: '판정 보류' }[c.status] || c.status)); t.lastChild.title = c.status; t.appendChild(el('span', 't', c.title)); if (c.key) t.appendChild(el('span', 'k', c.key)); b.appendChild(t); b.appendChild(el('p', '', c.summary)); li.appendChild(b);
+    if (c.view) b.onclick = function () {
+      if (c.bones) { S.sel = new Set(A.groups.filter(function (g) { return c.bones.indexOf(g.cat) >= 0; }).map(function (g) { return g.id; })); S.selLabel = c.title + (S.sel.size ? '' : ' (쓰는 정점 없음)'); }
+      setMode(/^color/.test(c.view) && !A.col ? 'defect' : c.view); lastCam = ''; if (RN[c.region]) preset(c.region); $('stage').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    return li;
+  }
+  function drawResult() {
+    var v = VERDICT[A.overall], V = $('verdict'), F = $('facts'), C = $('common'), R = $('regions'); [V, F, C, R].forEach(function (e) { e.textContent = ''; });
+    V.appendChild(el('b', A.overall, v[0])); V.appendChild(el('span', '', v[1]));
+    [['골격', RIG[A.rig]], ['정점', A.n.toLocaleString() + (A.sub ? ' / ' + A.nTotal.toLocaleString() : '')], ['삼각형', (A.tris.length / 3).toLocaleString()], ['그룹', A.groups.length], ['IB', A.ib ? A.ib.format.replace('_UINT', '') : '없음'], ['Texcoord stride', A.texStride ? A.texStride + ' B' : '없음'], ['단위', A.unit === 1 ? 'm' : 'cm → m']].forEach(function (x) { var d = el('div'); d.appendChild(el('dt', '', x[0])); d.appendChild(el('dd', '', x[1])); F.appendChild(d); });
+    var block = function (host, title, st, list) { var d = el('div'), h = el('div', 'rhead'), ul = el('ul', 'checks'); h.appendChild(el('h3', '', title)); if (st) h.appendChild(el('span', 'st ' + st, { NOT_EVALUATED: '미검사', INCONCLUSIVE: '판정 보류' }[st] || st)); d.appendChild(h); list.forEach(function (c) { ul.appendChild(checkRow(c)); }); d.appendChild(ul); host.appendChild(d); };
+    block(C, A.mode === 'audit' ? '공통' : '이름 없이 검사한 항목', null, A.checks.filter(function (c) { return !RN[c.region]; }));
+    Object.keys(A.regions).forEach(function (r) { block(R, RN[r], A.regions[r], A.checks.filter(function (c) { return c.region === r; })); });
+
+    var T = $('colorTable'), m = A.colorAll; T.textContent = '';
+    if (!m) T.appendChild(el('p', 'fine', 'Texcoord.buf를 넣으면 COLOR 값을 집계합니다.'));
+    else {
+      var tb = el('table'), row = function (cells, tag) { var tr = el('tr'); cells.forEach(function (c, i) { tr.appendChild(el(tag, i ? 'r' : '', c)); }); tb.appendChild(tr); }, p = function (b, k, s) { return b ? b[k].toFixed(k === 'verts' ? 0 : 1) + (s || '') : '-'; };
+      row(['항목', '전체', 'R>0만'], 'th'); [['정점 수', 'verts', ''], ['R 평균', 'R_mean', ''], ['R 중앙값', 'R_median', ''], ['G=127~128', 'G_127_128_pct', '%'], ['G≥250', 'G_ge_250_pct', '%'], ['B>0', 'B_gt_0_pct', '%'], ['B Bit 5', 'B_bit5_pct', '%'], ['A=0', 'A_eq_0_pct', '%']].forEach(function (x) { row([x[0], p(m.all, x[1], x[2]), p(m.active_r_gt0, x[1], x[2])], 'td'); });
+      T.appendChild(tb); T.appendChild(el('p', 'fine', 'R=0은 외곽선이 꺼진 정점입니다. 두 집계를 나눠서 보세요.' + (A.mode === 'audit' ? ' 물리 천과 머리카락은 뺐습니다.' : '')));
+    }
+    var ad = $('advice'), seen = {}; ad.textContent = '';
+    A.checks.forEach(function (c) { if (c.status === 'PASS' || c.status === 'NOT_EVALUATED') return; var k = isColor(c) ? (onlyHighG(c) ? 'color255' : 'color') : c.id, t = NEXT[k]; if (!t || seen[k + c.region]) return; seen[k + c.region] = 1; var li = el('li'); li.appendChild(el('b', '', (RN[c.region] ? RN[c.region] + ' · ' : '') + c.title)); li.appendChild(document.createTextNode(t)); ad.appendChild(li); });
+    if (!ad.childNodes.length) ad.appendChild(el('li', '', '검사한 항목에서 고칠 것을 찾지 못했습니다. 게임에서 동작을 확인하세요.'));
+    drawCmd();
+  }
+  function drawCmd() {
+    var q = function (k) { return '"' + files[k].name.replace(/["`$]/g, '') + '"'; }, o = options(), io = '', pal = A.mode === 'audit';
+    if (o.ib_format !== 'auto' && files.ib) io += ' --ib-format ' + o.ib_format; if (A.ib && A.ib.draw_range) { var d = A.ib.draw_range; io += ' --draw-range ' + d.first_index + ' ' + d.index_count + ' ' + d.base_vertex; }
+    var base = ' --pos ' + q('position') + ' --blend ' + q('blend') + (pal ? ' --palette ' + q('palette') : '') + (pal && files.texcoord ? ' --tex ' + q('texcoord') + (o.tex_stride ? ' --tex-stride ' + o.tex_stride : '') : '') + (files.ib ? ' --ib ' + q('ib') : '') + io;
+    var done = Object.keys(A.regions).filter(function (r) { return A.regions[r] !== 'NOT_EVALUATED'; }), scope = done.length === 1 ? done[0] : 'full', face = pal && files.face && (scope === 'full' || scope === 'neck') ? ' --face-pos ' + q('face') : '';
+    $('cmdAudit').textContent = 'python -B -X utf8 scripts/audit_full_body.py' + base + face + (pal ? ' --scope ' + scope + ' --out-json "audit_report.json"' : ' --inspect-groups --top 0');
+    var hot = A.checks.filter(function (c) { return c.status === 'WARN' || c.status === 'FAIL'; }), fl = pal && /^(skn|legacy|zzz)/.test(A.rig) ? FIX.filter(function (f) { return hot.some(f[1]); }).map(function (f) { return f[0]; }) : [];
+    if (!files.texcoord) fl = fl.filter(function (f) { return f !== '--fix-color-gamma'; }); if (!files.ib) fl = fl.filter(function (f) { return f !== '--fix-edge-l1'; });
+    var needA = hot.some(function (c) { return c.id === 'neck_color_a_transition'; }); $('fixBox').hidden = !fl.length;
+    if (fl.length) {
+      $('cmdFix').textContent = 'python -B -X utf8 scripts/fix_full_body.py' + base + face + ' --scope ' + scope + ' ' + fl.join(' ') + (needA ? ' --ref-body-pos "공식_BodyPosition.buf" --ref-body-tex "공식_BodyTexcoord.buf"' : '') + ' --out-dir "fixed"';
+      $('fixNote').textContent = '원본은 바꾸지 않고 fixed 폴더에 새 파일을 씁니다.' + (fl.indexOf('--fix-color-gamma') >= 0 && A.colorAll && A.colorAll.all.G_ge_250_pct > 0 ? ' 주의: --fix-color-gamma는 255를 포함해 127~128이 아닌 G를 모두 128로 바꿉니다. 손처럼 공식이 255를 쓰는 부위는 따로 되돌려야 합니다.' : '') + (needA ? ' 공식_ 두 파일은 순정 몸 버퍼의 실제 이름으로 바꾸세요.' : '') + (fl.indexOf('--make-pelvis-ab') >= 0 ? ' Pelvis_01은 원본(A)과 후보 B를 함께 만드니 게임에서 비교하세요.' : '') + (demo ? ' 샘플 파일은 메모리에만 있어 이 명령은 예시입니다.' : '');
+    }
+  }
+  function drawAll() {
+    drawModes(); recolor(); drawLegend(); drawGroups(); drawShows(); drawResult(); chips('cams', CAMS, null, preset); $('cams').querySelector('[data-id=lower]').title = '다시 누르면 앞뒤가 바뀝니다';
+    $('hud').textContent = (demo ? '샘플 바디 · ' : '') + (gl ? 'WebGL' : 'Canvas 2D (WebGL 없음)'); $('vert').textContent = ''; $('vert').appendChild(el('p', '', '3D 화면에서 정점을 클릭하면 좌표, 웨이트, 컬러가 여기에 나옵니다.'));
+  }
+
+  /* ========== 이벤트 ========== */
+  function copy(id) {
+    var t = $(id), done = function (ok) { $('copyMsg').textContent = ok ? '복사했습니다. 버퍼가 있는 폴더 경로에 맞게 파일 위치를 고쳐 쓰세요.' : '자동 복사가 막혀 있습니다. 선택된 명령을 직접 복사하세요.'; };
+    var fb = function () { var r = document.createRange(), s = getSelection(), ok = false; r.selectNodeContents(t); s.removeAllRanges(); s.addRange(r); try { ok = document.execCommand('copy'); } catch (e) { ok = false; } done(ok); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t.textContent).then(function () { done(true); }, fb); else fb();
+  }
+  function saveJson() {
+    var names = {}; Object.keys(files).forEach(function (k) { names[k] = files[k].name; });
+    var u = URL.createObjectURL(new Blob([JSON.stringify(ZZZCore.report(A, names), null, 2)], { type: 'application/json' })), a = el('a'); a.href = u; a.download = files.position.name.replace(/Position\.buf$/i, '').replace(/\.buf$/i, '') + '_inspector_report.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 2000);
+  }
+  bind(); drawSlots(); drawModes();
+  $('btnDemo').onclick = loadDemo; $('btnPick').onclick = $('btnPick2').onclick = function () { $('pickAll').click(); };
+  $('pickAll').onchange = function (e) { take(e.target.files); e.target.value = ''; }; $('pickOne').onchange = function (e) { take(Array.from(e.target.files).slice(0, 1), pickSlot); e.target.value = ''; };
+  $('btnClear').onclick = function () { files = {}; demo = false; drawSlots(); run(); }; $('btnApply').onclick = function () { run(); };
+  $('gFilter').oninput = $('gSort').onchange = function () { if (A) drawGroups(); }; $('btnJson').onclick = saveJson;
+  document.querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { copy(b.dataset.copy); }; });
+  $('finder').onsubmit = function (e) { e.preventDefault(); var v = parseInt($('findId').value, 10), i = A ? A.orig.indexOf(v) : -1; if (i < 0) { say('정점 ' + ($('findId').value || '번호') + '을(를) 찾을 수 없습니다.', true); return; } focus(i); select(i); };
+  var depth = 0; window.addEventListener('dragenter', function (e) { e.preventDefault(); depth++; document.body.classList.add('drag'); }); window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('dragleave', function () { if (--depth <= 0) { depth = 0; document.body.classList.remove('drag'); } }); window.addEventListener('drop', function (e) { e.preventDefault(); depth = 0; document.body.classList.remove('drag'); if (e.dataTransfer && e.dataTransfer.files.length) take(e.dataTransfer.files); });
+  if (window.ResizeObserver) new ResizeObserver(paint).observe($('stage')); else window.addEventListener('resize', paint);
+  if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', paint); }
+  if (/[?&]demo\b/.test(location.search)) loadDemo();
+})();
+</script>
+</body>
+</html>

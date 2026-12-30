@@ -103,7 +103,7 @@ python -B -X utf8 scripts/audit_full_body.py --pos BodyPosition.buf --blend Body
 ## `DO NOT` 10가지
 
 1. **DO NOT — 구형 골격에 신형 골반 규칙을 쓰지 않는다.** `Pelvis_L/R`, `Thigh_fix*`는 `Pelvis_01`, `Pelvis_04`, `FixN`의 다른 이름이 아닙니다.
-2. **DO NOT — 쇄골 보조본과 팔 트위스트를 지우거나 통째로 합치지 않는다.** 트위스트를 합치자 측정 가능한 15종 중 12종에서 상완이 가늘어졌습니다. 쇄골 보조본을 옮기면 어깨가 공식 형태에서 `9.6~31.2mm` 벗어났습니다. 단, 쇄골 이관은 눌린 삼각형을 12종 중 10종에서 줄였으므로 **"남겨야 덜 찌그러진다"고 설명하지 않습니다.** 유지 이유는 공식 어깨 모양입니다.
+2. **DO NOT — 쇄골·팔꿈치·무릎 보조본과 팔 트위스트를 지우거나 통째로 합치지 않는다.** 트위스트를 합치자 측정 가능한 15종 중 12종에서 상완이 가늘어졌습니다. v3.0 16/16 풀 모션 실험에서 보조본을 주축에 합치면 쇄골은 어깨가 `9.6~31.2mm`, 팔꿈치(`n=14`)는 `14.2~100.4mm`(중앙 `56.0mm`), 무릎(`n=16`)은 16종 전원 `60.7~107.5mm`(중앙 `67.1mm`) 원본에서 벗어났습니다. 단, 쇄골·팔꿈치·무릎 모두 이관 시 면적 눌림 자체는 줄어드는 경우가 많으므로 **"남겨야 덜 찌그러진다"고 설명하지 않습니다.** 유지 이유는 관절 껍질의 공식 형태 보존입니다. 선별 A/B 이관 대상은 신형 골반 앞쪽 `Pelvis_FixN`/`Pelvis_01`뿐입니다.
 3. **DO NOT — 얼굴 경계에 `Head`와 `Neck`을 섞지 않는다.** `50/50`이면 고개를 돌릴 때 16종 모두 벌어졌고 최대 틈새 중앙값이 `77.3mm`였습니다. 경계는 `Bip001_Head` `100%`입니다. 정지 화면에서는 틈이 보이지 않습니다.
 4. **DO NOT — `Pelvis_04`, `RouTui`, `Thigh_Shake`를 지우지 않는다.** 골반 보조본을 일괄 삭제하고 재정규화하자 신형 14종 중 8종에서 고간이, 9종에서 엉덩이 뒤 볼륨이 나빠졌습니다.
 5. **DO NOT — `Pelvis_Fix`와 `Pelvis_FixN`을 같은 본으로 다루지 않는다.**
@@ -166,7 +166,7 @@ python -B -X utf8 scripts/audit_full_body.py --pos BodyPosition.buf --blend Body
 | 스타킹 밴드·절개선 단차 | 양쪽 똑같이 | **꺾임 유지** | `R` 연속, `TEXCOORD1`만 공통 `Ns`로 재베이크 |
 | 겹친 메시 | 안팎을 비슷하게 | 각자 유지 | 안쪽·망사·파이핑만 `R=0` |
 
-`Ns`는 같은 위치(`0.3mm` 이내) 정점의 `NORMAL`을 양쪽 파츠에서 더해 정규화한 값입니다. `B = cross(N, T.xyz) * T.w`, `TEXCOORD1 = (dot(Ns, T.xyz), dot(Ns, B))`.
+`Ns`는 원시 버퍼 좌표계에서 같은 위치(`0.1mm` 이내) 정점들의 **고유한 `NORMAL`을 단순 평균해 정규화한 값(`avg_N_dedup`)**입니다(공식 16종 119,861정점 검증 중앙 오차 `0.0000°`, `p95 = 0.01°`, `≤1° 96.36%`). `B = cross(N, T.xyz) * sign(T.w)`, `TEXCOORD1 = (+dot(Ns, T.xyz), +dot(Ns, B))` (평탄면 `<0.5°`는 `(0, 0)`). 자동 재베이크는 `scripts/fix_full_body.py --rebake-texcoord1` 또는 블렌더 애드온 `blender_addon/zzz_fullbody_doctor.py`의 7번 버튼으로 실행할 수 있습니다.
 
 ### Step 5. 감사기와 인게임 확인
 
@@ -178,7 +178,12 @@ python -B -X utf8 scripts/audit_full_body.py --pos BodyPosition.buf --blend Body
 
 # 목 이음매를 얼굴과 직접 대조 (이음매가 있는 컴포넌트, --ib 필수)
 python -B -X utf8 scripts/audit_full_body.py --pos BodyPosition.buf --blend BodyBlend.buf --palette Body_palette_to_bone.json --tex BodyTexcoord.buf --ib BodyA.ib --scope neck --face-pos FacePosition.buf --ref-body-pos VanillaBodyPosition.buf --out-json neck_audit.json
+
+# (선택) 비파괴 자동 치료기 + 후보 A/B 토글 INI + TEXCOORD1 0.0000° 재베이크 (새 폴더에만 출력)
+python -B -X utf8 scripts/fix_full_body.py --pos BodyPosition.buf --blend BodyBlend.buf --palette Body_palette_to_bone.json --tex BodyTexcoord.buf --ib BodyA.ib --ref-body-pos VanillaBodyPosition.buf --ref-body-tex VanillaBodyTexcoord.buf --out-dir ./fixed_out --preset safe-all --rebake-texcoord1 --fix-pelvis-ab
 ```
+
+- Blender 안에서 바로 작업할 때는 `blender_addon/zzz_fullbody_doctor.py` 애드온(원본 정수 그룹 무파괴 + 씬 비노출 백업 + 7대 원클릭 치료)을, 브라우저에서 3D 히트맵으로 눈으로 확인할 때는 `inspector.html`을 함께 안내할 수 있습니다.
 
 - 컴포넌트에 실제로 들어 있는 부위에 맞춰 `--scope full|upper|neck|lower`를 고릅니다.
 - `--ref-body-pos`는 **공식 순정의 같은 컴포넌트**여야 합니다. 검사 대상 파일을 넣으면 거부됩니다.

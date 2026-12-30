@@ -109,6 +109,8 @@
   <div class="topbar">
     <strong>zzz-full-body-port</strong>
     <nav aria-label="주요 링크">
+      <a href="inspector.html"><strong>3D 버퍼 진단기</strong></a>
+      <a href="#tools">v3.0 툴킷</a>
       <a href="#skill">설치</a>
       <a href="#prompt">AI 지시문</a>
       <a href="https://github.com/VioletMoon42/zzz-full-body-port">GitHub</a>
@@ -127,8 +129,9 @@
       <div><dt>분석 프레임</dt><dd>140,551</dd></div>
     </dl>
     <div class="actions">
-      <a class="btn" href="#prompt">AI 지시문 복사하기</a>
-      <a class="btn second" href="#skill">스킬·감사기 설치</a>
+      <a class="btn" href="inspector.html">무설치 3D 버퍼 진단기 열기</a>
+      <a class="btn second" href="#prompt">AI 지시문 복사하기</a>
+      <a class="btn second" href="#tools">블렌더 애드온 · 자동 치료기</a>
     </div>
     <div class="notice">
       <p>먼저 읽어 주세요</p>
@@ -217,6 +220,12 @@
       <figcaption>차트 5. 오른쪽은 원본이 가장 심하게 눌린 바로 그 순간을 비교한 값입니다. 막대가 낮을수록 덜 패입니다.</figcaption>
     </figure>
     <div class="try"><span class="tag rec">권장</span> 후보 A는 옮긴 웨이트 그대로, 후보 B는 <code>Pelvis_01</code>을 <code>Bip001_Pelvis</code>에 <strong>더한 것</strong>입니다. 지우고 재정규화하지 마세요. 두 후보가 같아 보이면 A를 쓰면 됩니다.</div>
+    <h3>v3.0 완결 실험: 팔꿈치·무릎까지 포함한 4대 관절 통합 결론</h3>
+    <p><span class="tag exp">실험</span> 16종 2,142클립에서 팔꿈치(<code>Skn_Elbow_Aux</code>, n=14, <code>min_sv=0.090×</code>)와 무릎(<code>Knee_Aux</code>, n=16, <code>min_sv=0.038×</code>) 보조본을 주축으로 옮기자, 면적 눌림 자체는 줄었지만 <strong>팔꿈치 14.2~100.4mm(중앙 56.0mm), 무릎은 16종 전원 60.7~107.5mm(중앙 67.1mm) 원본에서 껍질이 무너졌습니다.</strong> 쇄골·팔꿈치·무릎은 모두 보존하고, 선별 A/B 이관 대상은 신형 골반 앞쪽(<code>Pelvis_FixN</code>·<code>Pelvis_01</code>)뿐입니다.</p>
+    <figure>
+      <a href="charts/fig07_elbow_knee_cf_lbs.png"><img loading="lazy" src="charts/fig07_elbow_knee_cf_lbs.png" alt="차트 7. 16종 팔꿈치와 무릎 보조본 반사실 LBS 및 인체 4대 관절 통합 결론"></a>
+      <figcaption>차트 7 (v3.0). <code>min_sv</code>가 작다고 지우면 안 되는 이유: 팔꿈치와 무릎 보조본은 관절이 크게 접힐 때 5~11cm 형태를 지탱합니다.</figcaption>
+    </figure>
   </section>
 
   <section id="color">
@@ -231,11 +240,31 @@
       </tbody>
     </table></div>
     <p>블렌더에서 내보낼 때 감마 변환으로 128이 188이나 55로 바뀌는 일이 잦습니다. 화면 값이 아니라 내보낸 <code>.buf</code>의 바이트를 확인하세요.</p>
+    <h3>v3.0 외곽선 스무스 노멀(<code>TEXCOORD1</code>) 16/16 역공학</h3>
+    <p><span class="tag obs">관찰</span> 공식 바닐라 16종의 하드 엣지 119,861정점을 역공학해 정확한 셰이더 공식(<code>0.1mm</code> 위치-용접 고유 <code>NORMAL</code> 단순 평균 <code>avg_N_dedup</code> + <code>T.w</code> 부호 → <code>TEXCOORD1 = (+dot(Ns,T), +dot(Ns,B))</code>, 중앙 오차 <strong>0.0000°</strong>, <code>p95=0.01°</code>)을 확정했습니다. 공식 16종은 단차 파츠 경계 외곽선 용접률이 중앙 <strong>98.5%</strong>인 반면 원작 16종은 중앙 <strong>27.6%</strong>(초기 5종은 91~99% 빈 버퍼)였습니다.</p>
+    <figure>
+      <a href="charts/fig08_texcoord1_outline_normal_forensics.png"><img loading="lazy" src="charts/fig08_texcoord1_outline_normal_forensics.png" alt="차트 8. 공식 바닐라 16종과 팬스좌 원작 16종의 TEXCOORD1 외곽선 스무스 노멀 비교"></a>
+      <figcaption>차트 8 (v3.0). <code>scripts/fix_full_body.py --rebake-texcoord1</code>이나 블렌더 애드온 7번 버튼으로 음영 <code>NORMAL</code>은 그대로 두고 외곽선 용접만 복원할 수 있습니다.</figcaption>
+    </figure>
     <h3>실루엣은 참고만 하세요</h3>
     <figure>
       <a href="charts/fig06_fullbody_silhouette_anatomy_band.png"><img loading="lazy" src="charts/fig06_fullbody_silhouette_anatomy_band.png" width="2879" height="1107" alt="차트 6. 공식 메시와 원작의 어깨, 흉곽, 허리, 가슴, 상완 치수 비교"></a>
       <figcaption>차트 6. 합격선이 아닙니다. 공식 메시는 겉옷까지 재고 원작은 노출 의상이 많아, 특히 허리와 가슴 간격은 그대로 비교하기 어렵습니다.</figcaption>
     </figure>
+  </section>
+
+  <section id="tools">
+    <h2>v3.0 실전 툴킷: 3D 진단기 · 블렌더 애드온 · 자동 치료기</h2>
+    <div class="table"><table>
+      <thead><tr><th>도구</th><th>어디서 쓰나</th><th>핵심 기능</th></tr></thead>
+      <tbody>
+        <tr><td><strong><a href="inspector.html">웹 3D 버퍼 진단기</a></strong></td><td>브라우저 (무설치)</td><td><code>.buf</code>·<code>.ib</code>·<code>palette.json</code> 드래그 앤 드롭 → 3D 궤도 뷰포트, 실시간 히트맵, 클릭 정점 인스펙터 (서버 전송 0바이트)</td></tr>
+        <tr><td><strong><a href="https://github.com/VioletMoon42/zzz-full-body-port/blob/main/blender_addon/README.md">ZZZ Full-Body Doctor</a></strong></td><td>Blender 4.2~5.3 애드온</td><td>정수 그룹 이름·순서 100% 무파괴 + 본 이름표/Weight Paint 점프 + 결함 정점 3D 선택 + 씬 비노출 백업 + 7대 원클릭 치료 (<code>TEXCOORD1</code> 재베이크 포함)</td></tr>
+        <tr><td><strong><a href="https://github.com/VioletMoon42/zzz-full-body-port/blob/main/scripts/fix_full_body.py">비파괴 자동 치료기</a></strong></td><td>Python CLI (<code>fix_full_body.py</code>)</td><td>원본 읽기 전용으로 새 폴더에 패치 + 후보 A/B &amp; 인게임 실시간 A/B 토글 INI 생성 + <code>TEXCOORD1</code> 0.0000° 자동 재베이크 + <code>BEFORE→AFTER</code> 재감사</td></tr>
+      </tbody>
+    </table></div>
+    <pre class="cmd" tabindex="0"># 비파괴 자동 치료기: 안전 프리셋 + TEXCOORD1 재베이크 + 골반 A/B 토글 INI 생성
+python -B -X utf8 scripts/fix_full_body.py --pos BodyPosition.buf --blend BodyBlend.buf --palette Body_palette_to_bone.json --tex BodyTexcoord.buf --ib BodyA.ib --ref-body-pos VanillaBodyPosition.buf --ref-body-tex VanillaBodyTexcoord.buf --out-dir ./fixed_out --preset safe-all --rebake-texcoord1 --fix-pelvis-ab</pre>
   </section>
 
   <section id="skill">
@@ -297,7 +326,7 @@ python -B -X utf8 scripts/audit_full_body.py --pos BodyPosition.buf --blend Body
 
 [DO NOT 10가지]
 1. DO NOT: 구형 골격(Pelvis_L/R, Pelvis_L2/R2, Thigh_fix*)에 신형 골반 규칙을 쓰지 마라. 출시 버전이 아니라 본 이름으로 판별해라. 1.5 아스트라, 1.6 트리거, 1.7 비비안은 신형, 미야비와 시저는 구형이다. 구형은 상체, 목, 공통 점검만 해라.
-2. DO NOT: 쇄골 보조본(Clavicle_A/B/C/Fix)과 팔 트위스트를 지우거나 합치지 마라. 이유는 공식 어깨 모양과 팔 굵기를 지키기 위해서다. "쇄골 보조본을 남겨야 덜 찌그러진다"고 말하지 마라. 실험 결과는 그 반대인 캐릭터가 많았다.
+2. DO NOT: 쇄골·팔꿈치·무릎 보조본(Clavicle_A/B/C/Fix, Elbow_Aux, Knee_Aux)과 팔 트위스트를 지우거나 합치지 마라. v3.0 실험에서 주축 이관 시 쇄골 9.6~31.2mm, 팔꿈치 14.2~100.4mm, 무릎 60.7~107.5mm 원본 형태에서 벗어났다. 유지 이유는 공식 형태와 팔 굵기를 지키기 위해서다. "남겨야 덜 찌그러진다"고 말하지 마라.
 3. DO NOT: 얼굴 경계 정점에 Head와 Neck을 섞지 마라. Bip001_Head 100%다. 절반만 섞어도 고개를 돌릴 때 벌어진다.
 4. DO NOT: Pelvis_04, RouTui, Thigh_Shake를 지우지 마라. 골반 보조본을 전부 지우고 재정규화하지 마라.
 5. DO NOT: Pelvis_Fix와 Pelvis_FixN을 같은 본으로 다루지 마라. FixN(레미엘)은 늘 눌려 있어 Bip001_Pelvis로 합친다. Pelvis_Fix(이드하리)는 압축 본이 맞지만 일부 순간에만 눌린다. 고간이 패이면 Pelvis_01부터 비교하고, Pelvis_Fix는 그 자리가 접힐 때만 추가로 시험해라.

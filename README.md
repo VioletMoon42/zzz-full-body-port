@@ -4,7 +4,7 @@
 
 고개를 돌리면 목이 벌어지거나, 팔을 비틀 때 팔뚝이 잘록해지거나, 공격할 때 고간이 패이는 문제를 다룹니다. 하체만 다룬 [1탄](https://github.com/VioletMoon42/zzz-lower-body-port)을 전신으로 넓힌 2탄입니다.
 
-[웹에서 보기](https://violetmoon42.github.io/zzz-full-body-port/) · [ZIP 받기](https://github.com/VioletMoon42/zzz-full-body-port/archive/refs/heads/main.zip) · [전체 분석 노트](KANOU_ZZZ_FULL_BODY_GUIDE.md) · [웹 채팅용 프롬프트](AI_PROMPT_GUIDE.md) · [수치표와 레시피](references/fullbody-svd-and-recipes.md) · [English](#english)
+[웹에서 보기](https://violetmoon42.github.io/zzz-full-body-port/) · [**브라우저 3D 버퍼 진단기 (무설치)**](https://violetmoon42.github.io/zzz-full-body-port/inspector.html) · [Blender 원클릭 애드온](blender_addon/README.md) · [ZIP 받기](https://github.com/VioletMoon42/zzz-full-body-port/archive/refs/heads/main.zip) · [전체 분석 노트](KANOU_ZZZ_FULL_BODY_GUIDE.md) · [웹 채팅용 프롬프트](AI_PROMPT_GUIDE.md) · [수치표와 레시피](references/fullbody-svd-and-recipes.md) · [English](#english)
 
 > **먼저 읽어 주세요**
 > - 비공식 팬 분석입니다. **Kanou Sakura(狩野樱, 팬스좌)·HoYoverse와 무관하며 제휴·감수·승인을 받지 않았습니다.**
@@ -19,9 +19,11 @@
 
 | 내 상황 | 할 일 |
 |---|---|
+| **설치 없이 브라우저에서 3D 히트맵으로 눈으로 보고 싶다** | [**웹 3D 버퍼 진단기 열기 (`inspector.html`)**](https://violetmoon42.github.io/zzz-full-body-port/inspector.html) *(서버 전송 0바이트)* |
+| **Blender 안에서 정수 그룹 이름표 + 원클릭 치료를 쓰고 싶다** | [**Blender 4.2~5.3 애드온 설치 (`blender_addon/zzz_fullbody_doctor.py`)**](blender_addon/README.md) |
 | Claude Code, Codex, Antigravity, Cursor 등을 쓴다 | [A. 스킬 폴더에 넣기](#a-코딩-에이전트에-스킬로-넣기) |
 | ChatGPT, Claude, Gemini 웹 채팅만 쓴다 | [B. 지시문 복사해 붙여넣기](#b-웹-채팅-ai에-붙여넣기) |
-| AI 없이 버퍼만 검사하고 싶다 | [C. 감사기 실행](#c-감사기만-실행) |
+| 터미널에서 버퍼 검사·자동 치료·`TEXCOORD1` 재베이크를 돌리고 싶다 | [C. 감사기 및 비파괴 자동 치료기 실행](#c-감사기만-실행) |
 
 ### A. 코딩 에이전트에 스킬로 넣기
 
@@ -96,6 +98,21 @@ python -B -X utf8 scripts/audit_full_body.py --pos BodyPosition.buf --blend Body
 - `--face-pos`: 게임에서 실제로 맞닿을 얼굴의 Position 버퍼입니다. 얼굴 모드를 함께 쓴다면 그 얼굴을 넣으세요.
 - `--ref-body-pos`: 같은 캐릭터, 같은 컴포넌트의 **공식 순정** Position 버퍼입니다. 원래 목 뒤쪽이 높은 캐릭터와 실제 틈새를 구분할 때 씁니다. `FACE_SEAM_REAR_WALL_AMBIGUOUS`가 나오면 추가하세요.
 - 얼굴 웨이트까지 비교하려면 `--face-blend FaceBlend.buf --face-palette Face_palette_to_bone.json`을 함께 넣습니다.
+
+### D. 비파괴 자동 치료기 & 실시간 A/B 토글 생성 (`scripts/fix_full_body.py` v3.0.0)
+
+진단에서 끝나지 않고 원본 폴더는 100% 읽기 전용으로 둔 채 `--out-dir` 새 폴더에만 패치된 `.buf`, **후보 A/B 버퍼**, **인게임 실시간 A/B 토글 INI 스니펫(`pelvis_ab_toggle_snippet.ini`)**, `BEFORE → AFTER` 자동 재감사 JSON을 만듭니다.
+
+```bash
+# 자가 테스트 (게임 파일 불필요, 10/10 PASS)
+python -B -X utf8 examples/test_fullbody_fixer.py
+
+# 안전 자동 치료 + TEXCOORD1 0.0000° 공식 재베이크 + 골반 후보 A/B 토글 INI 생성
+python -B -X utf8 scripts/fix_full_body.py --pos BodyPosition.buf --blend BodyBlend.buf --palette Body_palette_to_bone.json --tex BodyTexcoord.buf --ib BodyA.ib --ref-body-pos VanillaBodyPosition.buf --ref-body-tex VanillaBodyTexcoord.buf --out-dir ./fixed_out --preset safe-all --rebake-texcoord1 --fix-pelvis-ab
+```
+
+- 지원 치료: `COLOR.G` 감마 보정(공식 순정 손의 `G=255` 자동 보존)·`B` Bit 5 클리어·목 `COLOR.A` 순정 이식, 목 경계 `Head 1.0` 잠금(+선택적 Face 스냅), `Pelvis_FixN` 이관 & `Pelvis_01` 후보 A/B 생성, 좌우 섞임(`|X|>8mm`) 제거(물리 천 보호), 12mm 보정 급전환 엣지 국소 스무딩, 공식 16종 `0.0000°` 역공학 공식 `TEXCOORD1` 재베이크.
+- **실물 검증**: 원작 `JaneBody`(70,066정점, 빈 `TEXCOORD1` 93.2%)와 `CaesarBody`(31,405정점, 오베이크)에 비파괴 실행 시 단차 파츠 경계 외곽선 용접률(`≤15°`)이 각각 **`0.0% → 97.0%`**, **`0.9% → 91.6%`**(각도차 `0.0°`)로 복원됐습니다(인게임 확인 필요).
 
 ---
 
@@ -219,6 +236,8 @@ python -B -X utf8 scripts/audit_full_body.py --pos BodyPosition.buf --blend Body
 | [![차트 1. 상체와 목 보조본의 SVD 범위와 원작 생존율](charts/fig01_upper_clavicle_svd_and_survival.png)](charts/fig01_upper_clavicle_svd_and_survival.png) | [![차트 2. 상체 12구역 본 비중, 트위스트 제거 실험, COLOR.R](charts/fig02_upper_zones_candy_and_vcolor.png)](charts/fig02_upper_zones_candy_and_vcolor.png) |
 | **차트 4. 골격 세대와 하체 SVD** | **차트 5. 하체 9구역과 14종 비교 실험** |
 | [![차트 4. 원작 16종 골격 세대와 하체 본 SVD 범위](charts/fig04_lower_revenge_yidhari_fix_and_16gen.png)](charts/fig04_lower_revenge_yidhari_fix_and_16gen.png) | [![차트 5. 신형 14종 하체 9구역 비중과 고간 눌림 실험](charts/fig05_lower_revenge_multichar_cf_and_9zones.png)](charts/fig05_lower_revenge_multichar_cf_and_9zones.png) |
+| **차트 7 (v3.0). 16/16 팔꿈치·무릎 LBS & 4대 관절 통합 결론** | **차트 8 (v3.0). 16/16 `TEXCOORD1` 외곽선 스무스 노멀 역공학** |
+| [![차트 7. 팔꿈치·무릎 반사실 LBS 및 4대 관절 통합 판정](charts/fig07_elbow_knee_cf_lbs.png)](charts/fig07_elbow_knee_cf_lbs.png) | [![차트 8. 공식 16종 0.0000도 공식 해독 vs 원작 16종 TEXCOORD1 실측](charts/fig08_texcoord1_outline_normal_forensics.png)](charts/fig08_texcoord1_outline_normal_forensics.png) |
 
 [차트 6. 상체 실루엣 참고 범위](charts/fig06_fullbody_silhouette_anatomy_band.png)는 맞춰야 하는 규격이 아니라 비교용입니다. 그림을 누르면 원본 크기로 열립니다.
 
@@ -254,17 +273,23 @@ zzz-full-body-port/
 ├── README.md                              # 이 문서
 ├── SKILL.md                               # AI 에이전트용 지침 (DO NOT 10가지 + 5단계 작업 순서)
 ├── AI_PROMPT_GUIDE.md                     # 웹 채팅 AI용 프롬프트 3종
-├── KANOU_ZZZ_FULL_BODY_GUIDE.md           # 전체 분석 노트
+├── KANOU_ZZZ_FULL_BODY_GUIDE.md           # 전체 분석 노트 (v3.0 팔꿈치·무릎·TEXCOORD1 완결판)
 ├── index.html                             # GitHub Pages 웹 페이지
+├── inspector.html                         # 무설치 브라우저 3D 버퍼 진단기 (서버 전송 0바이트)
+├── blender_addon/
+│   ├── zzz_fullbody_doctor.py             # Blender 4.2~5.3 단일 파일 원클릭 진단·치료 애드온
+│   └── README.md                          # 블렌더 애드온 설치·사용 가이드
 ├── references/
-│   └── fullbody-svd-and-recipes.md        # SVD·실험·구역별 레시피·COLOR.RGBA 표
+│   └── fullbody-svd-and-recipes.md        # SVD·실험·4대 관절·TEXCOORD1·구역별 레시피·COLOR.RGBA 표
 ├── scripts/
-│   └── audit_full_body.py                 # 읽기 전용 전신 버퍼 감사기 (NumPy)
+│   ├── audit_full_body.py                 # 읽기 전용 전신 버퍼 감사기 v2.9.0 (NumPy)
+│   └── fix_full_body.py                   # 비파괴 전신 자동 치료기 + A/B 토글 INI + TEXCOORD1 재베이크 v3.0.0
 ├── profiles/
 │   └── zzz_fullbody_layout.example.json   # 버퍼 레이아웃·임계값 프로파일 예시
 ├── examples/
-│   └── test_synthetic_fullbody_audit.py   # 합성 자가 테스트 71종
-├── charts/                                # 차트 6장
+│   ├── test_synthetic_fullbody_audit.py   # 감사기 합성 자가 테스트 71종
+│   └── test_fullbody_fixer.py             # 자동 치료기 합성 자가 테스트 10종
+├── charts/                                # 발표 차트 8장 (fig01~fig08)
 ├── requirements.txt
 ├── CREDITS.md
 └── LICENSE
@@ -272,7 +297,7 @@ zzz-full-body-port/
 
 ## 이용 조건과 문의
 
-- **코드**(`scripts/`, `examples/`)는 [MIT License](LICENSE)입니다.
+- **코드**(`scripts/`, `examples/`, `blender_addon/`, `inspector.html`)는 [MIT License](LICENSE)입니다.
 - **문서와 차트**는 출처를 적으면 자유롭게 공유할 수 있습니다. 유료 재판매는 금지합니다.
 - 출처와 권리 표기는 [CREDITS.md](CREDITS.md)에 있습니다.
 - 틀린 수치, 반례, 원작자·권리자의 수정·삭제 요청은 [Issues](https://github.com/VioletMoon42/zzz-full-body-port/issues)로 알려 주세요.
@@ -284,11 +309,15 @@ zzz-full-body-port/
 
 An AI agent skill, a read-only NumPy buffer auditor, and analysis notes for porting body skin and tight garments onto Zenless Zone Zero characters, covering the upper body, the neck and face seam, and the lower body. It expands the lower-body-only [part 1](https://github.com/VioletMoon42/zzz-lower-body-port). The documents are in Korean; bone names, commands, and audit statuses are in English.
 
+- **v3.0 Toolkit**:
+  - **Zero-install browser 3D buffer inspector** ([inspector.html](https://violetmoon42.github.io/zzz-full-body-port/inspector.html)): 100% local in-browser WebGL/3D heatmap & vertex inspector (0 bytes uploaded).
+  - **Blender 4.2–5.3 one-click addon** ([blender_addon/zzz_fullbody_doctor.py](blender_addon/README.md)): maps integer vertex groups to real bone names without renaming/reordering, selects defect vertices in 3D, keeps scene-isolated backups, and runs 7 safe fixes including `TEXCOORD1` rebaking.
+  - **Non-destructive auto-fixer** (`scripts/fix_full_body.py`): writes patched buffers, Candidate A/B + live in-game toggle INI, and `0.0000°`-formula `TEXCOORD1` outline normal rebaking to a new output folder, followed by automated `BEFORE→AFTER` re-audit (`10/10` tests PASS).
 - **Install as a skill**: clone into `~/.claude/skills/zzz-full-body-port` (Claude Code) or `~/.agents/skills/zzz-full-body-port` (Codex, Antigravity, Cursor).
 - **Run the auditor**: Python 3.10+ and NumPy. See the commands in [section C](#c-감사기만-실행). Use `--scope full|upper|neck|lower` to match what the component actually contains. It never modifies input files.
 - **Neck seam component**: `Legs` for Miyabi and Yuzuha, `Hair` for Trigger and Yanagi, `Torso` for Astra, and `Body` for the other eleven characters studied.
 - **No bone-name table?** Use `--inspect-groups` for an estimate, or [zzz-character-fbx-extract](https://github.com/VioletMoon42/zzz-character-fbx-extract) to generate `palette_to_bone.json` from your own game files.
-- **Data**: 16 Kanou Sakura mods with every bone name matched directly to the game skeleton, 16 official meshes, and 2,142 official motion clips (140,551 frames). The skinning experiments use official meshes and selected frames.
+- **Data**: 16 Kanou Sakura mods with every bone name matched directly to the game skeleton, 16 official meshes, and 2,142 official motion clips (140,551 frames) — including v3.0 16/16 elbow (`Skn_Elbow_Aux`) & knee (`Knee_Aux`) counterfactual LBS and 16/16 `TEXCOORD1` smooth outline normal forensics (`119,861` official hard-edge vertices, median error `0.0000°`). The skinning experiments use official meshes and selected frames.
 - **A clean audit is not a finished mod.** Always check the result in game.
 - **Unofficial fan analysis.** Not affiliated with or endorsed by Kanou Sakura or HoYoverse. No game files or mod assets are included. AI tools assisted the analysis and writing.
 - **License**: code under MIT; documents and charts may be shared with attribution, no paid resale.
